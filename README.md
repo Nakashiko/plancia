@@ -1,0 +1,75 @@
+# Plancia
+
+Your PS5's bridge: one page to see what is on the console, free up space, manage files, install homebrew and understand crashes. Plancia is a payload for PS5 consoles that already run homebrew. You use it from the TV with the controller, or from a phone or computer on the same network.
+
+English and Italian. *[Leggimi in italiano](docs/LEGGIMI.it.md)*
+
+![The app catalogue](docs/download.png)
+
+## What it does
+
+- **Status**: what is running, free space, what needs attention.
+- **Space**: every game and app with its real size, updates and add-ons included. Remove a game after confirming.
+- **Files**: a file manager for internal storage and drives, with copy, move, rename and delete. From a phone or computer you can also send and receive files; interrupted transfers resume.
+- **Download**: one list with the apps of the [ProsperoStore](https://prosperostore.net) community catalogue and the payloads offered by Payload Manager. You can also paste the link of a GitHub project or a file. Downloads queue up, resume after a power cut and are checked against the author's SHA-256 when there is one.
+- **Versions**: which version of each game and payload you have.
+- **Diagnosis**: the console's recent errors, explained in plain words.
+
+| Space | Diagnosis |
+| --- | --- |
+| ![How the space is used](docs/space.png) | ![The errors of the last 30 days](docs/diagnosis.png) |
+
+The pictures use invented games.
+
+## Install
+
+You need a PS5 that already runs homebrew, with an ELF loader. Plancia has been tested on **one console, on firmware 14.42**. Other firmware versions may work, but nobody has tried them yet.
+
+**With Payload Manager.** Open *Settings → Manage Sources → Add Source* and paste:
+
+```
+https://raw.githubusercontent.com/Nakashiko/plancia/main/payloads.json
+```
+
+Plancia then shows up in the catalogue, with its updates.
+
+**By hand.** Download the `.elf` from [Releases](https://github.com/Nakashiko/plancia/releases) and send it to your ELF loader, or upload it in Payload Manager.
+
+When it starts, Plancia opens on the TV. From other devices, go to `http://<your PS5's address>:9190`.
+
+To install apps from the catalogue, and to remove games, [ShadowMountPlus](https://github.com/drakmor/ShadowMountPlus) must be running.
+
+## Good to know before you use it
+
+- **It can delete things.** Removing a game or a file is permanent. Plancia asks first, and from another device it also asks for a code shown on the TV.
+- **The code protects Plancia, not your console.** Payload Manager, FTP servers and ELF loaders on the same network have no password. Use them only on a network you trust.
+- **It adds one icon** to Media the first time it starts. If you delete it, it does not come back on its own. Its own notes are in `/data/plancia`.
+- **It does not start by itself.** Add it to your autoloader if you want that.
+- **It never touches** system files, licences, accounts or the contents of your saves.
+- **It is not a game store.** It does not list or install commercial games, and it leaves out catalogues, torrent and debrid tools made for that. It does not install PKG files.
+- Apps in the catalogue are made by other people. Plancia checks the catalogue's signature and each file's SHA-256, which proves the file is the listed one, not that it is safe.
+
+## What goes over the Internet
+
+Only what you ask for in Download: the catalogue, its icons, GitHub, and the files you choose. Sites see your IP address, as with any browser; downloads are identified as `Plancia/<version>`. There is no telemetry.
+
+The comparison with the latest official version of your games is **off** in the released file. It needs a small server of your own: see [`servizio/`](servizio) and build with its address.
+
+## Build
+
+On Linux or WSL, with `clang-18`, `lld-18`, `gcc`, `python3`, `curl` and the [PS5 payload SDK](https://github.com/ps5-payload-dev/sdk) (commit `dfcd88c` or later for firmware 14.42):
+
+```
+export PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk
+./build.sh
+```
+
+You get `out/plancia.elf` and `out/plancia-pc`, the same program for the PC, used by the tests in `prove/`. zlib and Mbed TLS are downloaded from their authors and checked.
+
+Code comments are in Italian; [`docs/struttura.it.md`](docs/struttura.it.md) explains every file.
+
+## Licence
+
+GPL-3.0-or-later, see [LICENSE](LICENSE). Other people's work inside Plancia is listed in [licenses/THIRD-PARTY.md](licenses/THIRD-PARTY.md).
+
+Plancia is not affiliated with or endorsed by Sony Interactive Entertainment. PlayStation and PS5 are trademarks of their owner. It comes with no warranty: you use it at your own risk.

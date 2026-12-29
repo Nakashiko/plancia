@@ -1,0 +1,21 @@
+{
+  "name": "Plancia",
+  "icons_url": "icons.json",
+  "payloads": [
+    {
+      "id": "plancia",
+      "name": "Plancia",
+      "filename": "plancia_v0.12.elf",
+      "url": "https://github.com/Nakashiko/plancia/releases/download/v0.12/plancia_v0.12.elf",
+      "description": "Your PS5's bridge: space, files, homebrew catalogue, versions and crash diagnostics in one page",
+      "version": "v0.12",
+      "last_update": "2026-12-29",
+      "category": "Utilities & Tools",
+      "checksum": "52abbd96739cfc418681169bf92969f2e4985de412ad1e80004f27a7ba6a3be5",
+      "author": "Nakashiko",
+      "icon_key": "plancia",
+      "details_url": "https://raw.githubusercontent.com/Nakashiko/plancia/main/README.md",
+      "source": "https://github.com/Nakashiko/plancia/releases"
+    }
+  ]
+}

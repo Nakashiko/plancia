@@ -1,0 +1,253 @@
+{
+ "modulo": "0.12",
+ "fw": "14.42",
+ "fwn": 339869697,
+ "libero": 289893842944,
+ "totale": 673865203712,
+ "letti": 1798532946,
+ "db": true,
+ "misura": false,
+ "ftp": true,
+ "elf": true,
+ "riquadro": true,
+ "titoli": [
+  {
+   "id": "PPSA00001",
+   "nome": "Sample Racing",
+   "ver": "1.004",
+   "uri": "",
+   "interni": 92400000000,
+   "esterni": 0,
+   "secondi": 41000,
+   "ultima": "2026-12-20",
+   "parziale": 0,
+   "hb": 0,
+   "esterno": 0,
+   "icona": 0,
+   "sfondo": 0,
+   "creata": "2026-10-01",
+   "modo": "p"
+  },
+  {
+   "id": "PPSA00002",
+   "nome": "Sample Adventure",
+   "ver": "1.012",
+   "uri": "",
+   "interni": 71800000000,
+   "esterni": 0,
+   "secondi": 126000,
+   "ultima": "2026-12-27",
+   "parziale": 0,
+   "hb": 0,
+   "esterno": 0,
+   "icona": 0,
+   "sfondo": 0,
+   "creata": "2026-10-01",
+   "modo": "p"
+  },
+  {
+   "id": "CUSA00003",
+   "nome": "Sample Classic",
+   "ver": "1.02",
+   "uri": "",
+   "interni": 38100000000,
+   "esterni": 0,
+   "secondi": 9000,
+   "ultima": "2026-11-02",
+   "parziale": 0,
+   "hb": 0,
+   "esterno": 0,
+   "icona": 0,
+   "sfondo": 0,
+   "creata": "2026-10-01",
+   "modo": "p"
+  },
+  {
+   "id": "PPSA00004",
+   "nome": "Sample Kart Party",
+   "ver": "1.000",
+   "uri": "",
+   "interni": 14600000000,
+   "esterni": 0,
+   "secondi": 5200,
+   "ultima": "2026-12-24",
+   "parziale": 0,
+   "hb": 0,
+   "esterno": 0,
+   "icona": 0,
+   "sfondo": 0,
+   "creata": "2026-10-01",
+   "modo": "p"
+  },
+  {
+   "id": "PPSA99764",
+   "nome": "Porpoise",
+   "ver": "5.100",
+   "uri": "",
+   "interni": 120000000,
+   "esterni": 0,
+   "secondi": 0,
+   "ultima": "2026-12-26",
+   "parziale": 0,
+   "hb": 1,
+   "esterno": 0,
+   "icona": 0,
+   "sfondo": 0,
+   "creata": "2026-10-01",
+   "modo": "c"
+  },
+  {
+   "id": "PPSA99169",
+   "nome": "RetroArch",
+   "ver": "4.07",
+   "uri": "",
+   "interni": 600000000,
+   "esterni": 0,
+   "secondi": 0,
+   "ultima": "2026-12-22",
+   "parziale": 0,
+   "hb": 1,
+   "esterno": 0,
+   "icona": 0,
+   "sfondo": 0,
+   "creata": "2026-10-01",
+   "modo": "c"
+  },
+  {
+   "id": "PPSA92000",
+   "nome": "RecompStore",
+   "ver": "4.20",
+   "uri": "",
+   "interni": 50000000,
+   "esterni": 0,
+   "secondi": 0,
+   "ultima": "2026-12-28",
+   "parziale": 0,
+   "hb": 1,
+   "esterno": 0,
+   "icona": 0,
+   "sfondo": 0,
+   "creata": "2026-10-01",
+   "modo": "c"
+  },
+  {
+   "id": "PLNC00001",
+   "nome": "Plancia",
+   "ver": "1.00",
+   "uri": "",
+   "interni": 1000000,
+   "esterni": 0,
+   "secondi": 0,
+   "ultima": "2026-12-28",
+   "parziale": 0,
+   "hb": 0,
+   "esterno": 0,
+   "icona": 0,
+   "sfondo": 0,
+   "creata": "2026-10-01",
+   "modo": "p"
+  }
+ ],
+ "programmi": [
+  {
+   "file": "zftpd_v1.8.1.elf",
+   "nome": "zftpd",
+   "id": "zftpd",
+   "segno": "",
+   "ver": "v1.8.1",
+   "da": "r",
+   "letta": "c"
+  },
+  {
+   "file": "nanoDNS_0.4a.elf",
+   "nome": "nanoDNS",
+   "id": "nanodns",
+   "segno": "",
+   "ver": "0.4a",
+   "da": "r",
+   "letta": "c"
+  },
+  {
+   "file": "ShadowMountPlus_1.17beta13b.elf",
+   "nome": "ShadowMountPlus",
+   "id": "shadowmountplus",
+   "segno": "",
+   "ver": "1.17beta13b",
+   "da": "r",
+   "letta": "c"
+  },
+  {
+   "file": "kstuff.elf",
+   "nome": "kstuff",
+   "id": "",
+   "segno": "",
+   "ver": "",
+   "da": "l",
+   "letta": ""
+  },
+  {
+   "file": "plancia_v0.12.elf",
+   "nome": "plancia",
+   "id": "",
+   "segno": "plancia",
+   "ver": "0.12",
+   "da": "l",
+   "letta": "f"
+  },
+  {
+   "file": "pldmgr_v0.6.7.elf",
+   "nome": "pldmgr",
+   "id": "pldmgr",
+   "segno": "",
+   "ver": "0.6.7",
+   "da": "m",
+   "letta": "n"
+  }
+ ],
+ "indirizzo": "192.168.1.50",
+ "errori": [
+  {
+   "c": "CE-108255-1",
+   "id": "PPSA00002",
+   "t": 1798273746,
+   "fw": "14.42"
+  },
+  {
+   "c": "CE-108262-9",
+   "id": "PPSA99764",
+   "t": 1798100946,
+   "fw": "14.42"
+  },
+  {
+   "c": "NW-102261-2",
+   "id": "NPXS40000",
+   "t": 1797755346,
+   "fw": "14.42"
+  }
+ ],
+ "avvio": {
+  "spento": false,
+  "attesa": false,
+  "voci": [
+   {
+    "posto": "nanodns",
+    "nome": "nanoDNS",
+    "corre": 1,
+    "manca": 0
+   },
+   {
+    "posto": "kstuff",
+    "nome": "kstuff",
+    "corre": 1,
+    "manca": 0
+   },
+   {
+    "posto": "shadowmountplus",
+    "nome": "ShadowMountPlus",
+    "corre": 1,
+    "manca": 0
+   }
+  ]
+ },
+ "sm": true
+}

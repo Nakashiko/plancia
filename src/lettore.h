@@ -1,0 +1,67 @@
+/* Lettura della console: solo lettura, un file alla volta. Nessun nome o numero di un gioco sta nel codice. */
+#ifndef LETTORE_H
+#define LETTORE_H
+#include "testi.h"
+#include <stdint.h>
+#define MAX_TITOLI 1024
+typedef struct {
+  char id[10], nome[200], en[200], ver[16], uri[300], ultima[11], creata[11], pezzi[2][256]; /* pezzi: cartella dati (homebrew), cartella delle immagini */
+  int64_t interni, esterni, secondi; char modo; int misurato, parziale, hb, suEsterno, icona, sfondo;
+} Titolo;
+#define MAX_PROG 200
+/* un programma di Payload Manager: da dove viene (r catalogo, l caricato a mano, m il gestore stesso) e dove ho letto la versione (c scheda, f file, n nome del file) */
+typedef struct { char file[160], posto[100], nome[100], id[64], segno[64], ver[40], da, letta; int corre; } Programma; /* posto: la sua cartella; corre: 1 sì, 0 no, 2 non si può dire */
+#define MAX_ERRORI 400
+#define MAX_AVVIO 64
+typedef struct { char c[12], id[10], fw[8], n[160]; int64_t t; } Errore; /* codice, titolo, firmware di allora, nome del gioco, quando */
+typedef struct { char posto[100], nome[100], da; int corre, manca; } Avvio;  /* un programma dell'avvio automatico; manca: è in elenco ma il file non c'è */
+typedef struct { Titolo *t; Programma *p; int np; int n; int64_t libero, totale, letti; int db, misura, riquadro; char fw[12]; uint32_t fwn; int servizi[3];
+  Errore *e; int ne, errori_letti; int64_t errori_data; Avvio a[MAX_AVVIO]; int na, avvio_letto, avvio_spento, avvio_attesa; char indirizzo[32]; } Console;
+#define VERSIONE "0.12"
+extern char RADICE[512];                                   /* vuota sulla console; una cartella finta sul PC */
+uint8_t *leggi_file(const char *via, size_t max, size_t *n); /* dentro RADICE */
+void leggi_console(Console *c);                            /* tutto tranne i pesi */
+void leggi_programmi(Console *c);                          /* li apre in sola lettura per cercarvi la versione dichiarata */
+void leggi_vivo(Console *c);                               /* quello che cambia da solo: programmi in funzione ed errori */
+void leggi_porte(Console *c);
+void diagnosi_json(const Console *c, Testo *t);
+void misura_titolo(Console *c, int i, volatile int *basta);
+void console_json(const Console *c, Testo *t);
+void console_libera(Console *c);
+int64_t libero_ora(void);                                  /* byte liberi sul disco interno, adesso */
+void versione(const char *s, char *o, size_t m);          /* "01.003.001" -> "1.3.1" */
+int titolo_presente(const char *id);                       /* ha ancora la sua cartella tra gli installati? */
+void notifica(const char *testo);                          /* un avviso sulla TV */
+void rileggi(void);
+extern int SM_PORTA;                                       /* ShadowMountPlus */
+int rimuovi_chiedi(const char *id, int sulla_tv, Testo *o);
+int rimuovi_conferma(const char *id, const char *codice, Testo *o);
+int rimuovi_attiva(void);
+int nuovo_codice(char o[8]);                               /* sei cifre a caso. 0 = fatto */
+/* file.c */
+typedef struct { char id[10], via[512]; } Origine;
+int percorso(char *o, size_t m, const char *p);            /* il percorso vero, dentro RADICE */
+int origini(Origine *o, int max);                          /* da quali cartelle o immagini nascono le app installate, adesso; -1 = non si sa */
+void titoli_passati(void (*f)(void *x, const char *id, const char *nome), void *x); /* app rimosse: quelle di cui resta la scheda e quelle tolte da Plancia */
+void ricorda_rimossa(const char *id, const char *nome);
+int spazio_disco(const char *vero, int64_t *libero, int64_t *totale); /* 0 = letto, prende un percorso vero */
+void file_titoli(const Console *c);
+int file_attivo(void);
+int file_servi(const char *verbo, const char *corpo, const char *chiave, int sulla_tv, Testo *o); /* lo stato HTTP */
+int file_chiave(const char *chiave);                        /* è una chiave data col codice della TV? */
+void file_chiudi(void);
+int domanda(int porta, const char *verbo, const char *via, const char *extra, const char *corpo, char **o, size_t *n, int secondi); /* a un altro programma della console: lo stato HTTP, -1 = non risponde */
+int consegna_file(int porta, const char *via, const char *extra, int f, int64_t b, int secondi);
+extern int PM_PORTA;                                       /* Payload Manager */
+/* prendi.c */
+void prendi_avvia(void);                                   /* riprende la coda di prima */
+void prendi_chiudi(void);
+/* scambio.c */
+int scambio_pezzo(int s, const char *id, int64_t da, int64_t lungo, const char *primo, size_t np, Testo *o); /* legge il corpo da sé; lo stato HTTP */
+const char *scambio_manda(int s, const char *id, const char *range, const char *se, int solo); /* NULL = ha già risposto */
+void rimuovi_json(Testo *o);
+int riquadro_presente(void);                               /* il riquadro in Contenuti multimediali c'è già? */
+int riquadro_crea(void);                                   /* lo crea. 0 = fatto */
+int riquadro_prima_volta(void);                            /* al primo avvio lo crea; se è stato tolto apposta non lo rimette */
+int pagina_apri(int porta);                                /* apre Plancia nel browser della console */
+#endif
