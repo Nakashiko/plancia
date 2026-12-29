@@ -1,5 +1,5 @@
 """Invio e scarico dalla pagina, in un browser vero e con un server finto che fa cadere la rete. uso: prova_scambio_pagina.py <p.html> <p-tv.html> <api-console.json> [cartella foto]"""
-import http.server,json,os,pathlib,socket,sys,tempfile,threading,time
+import http.server,json,os,pathlib,re,socket,sys,tempfile,threading,time,urllib.parse
 from playwright.sync_api import sync_playwright
 sys.path.insert(0,str(pathlib.Path(__file__).parent)); from file_finti import Finti
 p1,p2=(pathlib.Path(x).read_bytes() for x in sys.argv[1:3]); dati=pathlib.Path(sys.argv[3]).read_bytes(); foto=pathlib.Path(sys.argv[4]) if len(sys.argv)>4 else None; esiti=[]; err=[]
@@ -14,7 +14,7 @@ class H(http.server.BaseHTTPRequestHandler):
         v=s.path.split('?')[0]
         if v=='/': return s.dai(200,p2 if 'PlayStation' in s.headers['User-Agent'] else p1,'text/html; charset=utf-8')
         if v=='/api/console': return s.dai(200,dati)
-        if v.startswith('/scarica/') and v[9:] in S.F.bigl: n,b=S.F.bigl[v[9:]]; return s.dai(200,b,'application/octet-stream',{'Content-Disposition':f'attachment; filename="{n}"'})
+        if v.startswith('/scarica/') and v[9:] in S.F.bigl: n,b=S.F.bigl[v[9:]]; return s.dai(200,b,'application/octet-stream',{'Content-Disposition':'attachment; filename="'+re.sub(r'[^ -~]|["\\\\]','_',n)+'"; filename*=UTF-8\'\''+urllib.parse.quote(n,safe='')})
         s.dai(404,b'')
     def do_POST(s):
         n=int(s.headers.get('Content-Length') or 0); verbo=s.path.rsplit('/',1)[1]
