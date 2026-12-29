@@ -8,8 +8,8 @@ English and Italian. *[Leggimi in italiano](docs/LEGGIMI.it.md)*
 
 ## What it does
 
-- **Status**: what is running, free space, what needs attention.
-- **Space**: every game and app with its real size, updates and add-ons included. Remove a game after confirming.
+- **Status**: what is running, free space, what needs attention. On the TV, a QR code opens Plancia on your phone.
+- **Space**: every game and app with its real size, updates and add-ons included. See what has been idle for months, select several titles to know how much they would free, and remove them one at a time, each after confirming.
 - **Files**: a file manager for internal storage and drives, with copy, move, rename and delete. From a phone or computer you can also send and receive files; interrupted transfers resume.
 - **Download**: one list with the apps of the [ProsperoStore](https://prosperostore.net) community catalogue and the payloads offered by Payload Manager. You can also paste the link of a GitHub project or a file. Downloads queue up, resume after a power cut and are checked against the author's SHA-256 when there is one.
 - **Versions**: which version of each game and payload you have.

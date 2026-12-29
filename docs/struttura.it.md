@@ -15,7 +15,8 @@ Legge la console e serve una pagina sulla rete di casa, porta 9190. A ogni avvio
 - Pagina per la TV: `web/cuci.py` la ricava dalla stessa `sorgente.html` (tutto 1,4 volte più grande, caratteri a peso fisso); il modulo la dà solo al browser della PS5. Prova: `prove/prova_tv.py`, che usa i tasti come li manda la console.
 - `web/sorgente.html`: l'interfaccia. Tutti i dati arrivano da `/api/console`.
   - File: una finestra come quella di un computer (posti, griglia, dettagli). Sulla TV: croce apre, cerchio torna indietro, quadrato (F2) sceglie, Options (F3) apre il menu, L2 e R2 (F7, F8) passano tra dischi e file. Sul computer valgono mouse, tasto destro, Ctrl+C, X, V, A, F2 e Canc, e si possono trascinare dentro file e cartelle. Invia e Scarica ci sono solo su telefono e computer.
-  - Spazio: le custodie (guscio disegnato da `web/custodie.py` + copertina deformata con `matrix3d`) sono i giochi più pesanti; la barra sotto è tutto il disco in scala.
+  - Spazio: le custodie (guscio disegnato da `web/custodie.py` + copertina deformata con `matrix3d`) sono i giochi più pesanti; la barra sotto è tutto il disco in scala. Nell'elenco: giochi fermi da 30/60/90/180 giorni o mai avviati (giorni contati dalla lettura della console), scelta di più titoli con la somma, rimozione in fila con una conferma per titolo (`prove/prova_fermi_pagina.py`).
+  - Stato, solo sulla TV: codice QR con l'indirizzo, generato dalla pagina (`qr()`), senza Internet.
 - `servizio/fonte.py`: chiede a Sony l'ultima versione pubblicata. Sta fuori dalla console e accetta solo il certificato di Sony in `sony-radice.pem`.
   - `note.json`: le note delle versioni saltate, per gioco, in italiano e inglese, con la fonte.
   - `programmi.json`: da quale pagina GitHub esce un programma che non è nel catalogo di Payload Manager.

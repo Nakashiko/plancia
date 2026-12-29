@@ -4,8 +4,8 @@ La plancia di comando della tua PS5: una pagina sola per vedere cosa c'è sulla 
 
 ## Cosa fa
 
-- **Stato**: cosa è in funzione, lo spazio libero, cosa richiede attenzione.
-- **Spazio**: ogni gioco e app con il peso vero, aggiornamenti e contenuti aggiuntivi compresi. Puoi rimuovere un gioco dopo averlo confermato.
+- **Stato**: cosa è in funzione, lo spazio libero, cosa richiede attenzione. Sulla TV un codice QR apre Plancia sul telefono.
+- **Spazio**: ogni gioco e app con il peso vero, aggiornamenti e contenuti aggiuntivi compresi. Vedi cosa è fermo da mesi, scegli più titoli per sapere quanto libererebbero e li rimuovi uno alla volta, ognuno dopo averlo confermato.
 - **File**: copia, sposta, rinomina ed elimina su memoria interna e dischi. Da telefono e computer puoi anche inviare e ricevere file, con ripresa se la rete cade.
 - **Scarica**: un elenco solo con le app del catalogo pubblico di [ProsperoStore](https://prosperostore.net) e i programmi di Payload Manager. Puoi anche incollare il link di un progetto GitHub o di un file.
 - **Versioni**: quale versione hai di ogni gioco e programma.

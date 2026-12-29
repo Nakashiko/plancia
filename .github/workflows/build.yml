@@ -31,6 +31,6 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - run: pip install --break-system-packages playwright==1.62.0
+      - run: pip install --break-system-packages playwright==1.62.0 pillow
       - name: Test the page in Chrome
         run: PLANCIA_BROWSER=chrome ./test.sh pages
