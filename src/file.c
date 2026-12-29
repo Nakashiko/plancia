@@ -294,12 +294,12 @@ static void posti(Testo *o, const Origini *og) { /* la prima schermata: i dischi
   }
   t_f(o, "],\"avanzi\":["); avanzi(o, og); t_f(o, "]}");
 }
-static int elenca(const char *via, Testo *o) {
+static int elenca(const char *via, int da, Testo *o) { /* da: quante voci saltare. Se ne danno MAX_VOCI per volta, "resto" dice quante ne mancano */
   Origini *og = leggi_origini(); if (!og) return dice(o, 500, "memoria"); if (!via[0]) { posti(o, og); free(og); return 200; }
   size_t l, n; char a[LUNGO], su[LUNGO], *z; int k; if (!pulita(via) || !(k = zona(via, &l))) { free(og); return dice(o, 403, "percorso"); }
   struct stat s; if (!percorso(a, sizeof a, via) || lstat(a, &s) || (via[l] && !S_ISDIR(s.st_mode)) || !montato(via, l) || !(z = nomi(a, &n))) { free(og); return dice(o, 404, "sparito"); }
   if (k == 2 && !via[l]) scambio_pulisci(via), prendi_pulisci(via);
-  int misura = strcmp(via, "/mnt") != 0, scrivi = !cartella_ok(via), manca = 0, q = 0, resto = 0; const char *id; int64_t lib = -1, tot = -1; spazio_disco(a, &lib, &tot);
+  int misura = strcmp(via, "/mnt") != 0, scrivi = !cartella_ok(via), manca = 0, q = 0, resto = 0, viste = 0; const char *id; int64_t lib = -1, tot = -1; spazio_disco(a, &lib, &tot);
   if (misura) {
     pthread_mutex_lock(&M); int v = 0; for (int i = 0; i < 4; i++) { if (!strcmp(VUOLE[i].via, via)) { v = i; break; } if (VUOLE[i].t < VUOLE[v].t) v = i; } snprintf(VUOLE[v].via, LUNGO, "%s", via); VUOLE[v].t = time(NULL); int parti = !BILANCIA && !CHIUDO; if (parti) BILANCIA = 1; pthread_mutex_unlock(&M);
     if (parti && filo(bilancia)) BILANCIA = 0;
@@ -307,8 +307,10 @@ static int elenca(const char *via, Testo *o) {
   snprintf(su, sizeof su, "%s", via); if (via[l]) *strrchr(su, '/') = 0; else su[0] = 0;
   t_f(o, "{\"via\":"); t_js(o, via); t_f(o, ",\"su\":"); t_js(o, su); t_f(o, ",\"scrivi\":%s,\"libero\":%lld,\"totale\":%lld,\"di\":", scrivi ? "true" : "false", (long long)lib, (long long)tot); if (og->n > 0 && rapporto(og, via, &id) == 2) nome_app(id, o); else t_f(o, "null"); t_f(o, ",\"voci\":[");
   for (size_t i = 0; i < n; i += strlen(z + i) + 1) {
-    char v[LUNGO], w[LUNGO]; int64_t b = 0; int parz = 0, dir; if (snprintf(v, sizeof v, "%s/%s", via, z + i) >= (int)sizeof v || !percorso(w, sizeof w, v) || lstat(w, &s)) continue; if (q >= MAX_VOCI) { resto++; continue; }
+    char v[LUNGO], w[LUNGO]; int64_t b = 0; int parz = 0, dir; if (snprintf(v, sizeof v, "%s/%s", via, z + i) >= (int)sizeof v || !percorso(w, sizeof w, v) || lstat(w, &s)) continue;
     if (!strncmp(z + i, ".plancia-", 9) && via[l] == 0) continue; /* le mie cartelle d'appoggio */
+    if (viste++ < da) continue;
+    if (q >= MAX_VOCI) { resto++; continue; }
     dir = S_ISDIR(s.st_mode) ? 1 : S_ISREG(s.st_mode) ? 0 : 2; if (dir == 1) { pthread_mutex_lock(&M); int c = misura && peso(v, &b, &parz); pthread_mutex_unlock(&M); if (!c) b = -1, manca |= misura; } else b = s.st_size;
     t_f(o, "%s{\"n\":", q++ ? "," : ""); t_js(o, z + i); t_f(o, ",\"c\":%d,\"b\":%lld,\"t\":%lld", dir, (long long)b, (long long)s.st_mtime); if (parz) t_f(o, ",\"p\":1");
     int r = og->n > 0 ? rapporto(og, v, &id) : 0; if (r == 1) { t_f(o, ",\"id\":\"%s\",\"app\":", id); nome_app(id, o); }
@@ -338,7 +340,7 @@ int file_servi(const char *verbo, const char *corpo, const char *chiave, int sul
   char via[LUNGO], a[LUNGO], x[LUNGO], r1[LUNGO], r2[LUNGO], cod[16]; const char *e = NULL; if (campo(corpo, "via", via, LUNGO) < 0 || campo(corpo, "a", a, LUNGO) < 0 || campo(corpo, "codice", cod, sizeof cod) < 0) return dice(o, 400, "percorso");
   if (!strcmp(verbo, "abbina")) return abbina(cod, o);
   if (!sulla_tv && !file_chiave(chiave)) return dice(o, 401, "chiave");
-  if (!strcmp(verbo, "elenco")) return elenca(via, o);
+  if (!strcmp(verbo, "elenco")) { char d[12]; int k = campo(corpo, "da", d, sizeof d); if (k < 0 || strspn(d, "0123456789") != strlen(d) || strlen(d) > 7) return dice(o, 400, "percorso"); return elenca(via, atoi(d), o); }
   if (!strcmp(verbo, "lavoro")) return stato(o);
   if (!strcmp(verbo, "ferma")) { FERMA = 1; return stato(o); }
   int sc = scambio_servi(verbo, corpo, via, o); if (sc) return sc; if ((sc = prendi_servi(verbo, corpo, via, o))) return sc;

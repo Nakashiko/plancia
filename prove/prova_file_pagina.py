@@ -1,6 +1,6 @@
 """La finestra File: sulla TV coi tasti della PS5 (quadrato F2, Options F3, L2 F7, R2 F8), poi mouse e tastiera, poi telefono col codice.
 uso: prova_file_pagina.py <p.html> <p-tv.html> <api-console.json> [cartella foto]"""
-import json,pathlib,sys
+import json,os,pathlib,sys
 from playwright.sync_api import sync_playwright
 sys.path.insert(0,str(pathlib.Path(__file__).parent)); from file_finti import Finti
 p1,p2=(pathlib.Path(x).read_text('utf8') for x in sys.argv[1:3]); dati=pathlib.Path(sys.argv[3]).read_text('utf8'); foto=pathlib.Path(sys.argv[4]) if len(sys.argv)>4 else None; esiti=[]; err=[]
@@ -14,9 +14,9 @@ def rete(F,pag):
         else: q.fulfill(status=404,body='')
     return r
 with sync_playwright() as p:
-    b=p.chromium.launch(channel='msedge',headless=True)
+    b=p.chromium.launch(channel=os.environ.get('PLANCIA_BROWSER','msedge'),headless=True)
     def apri(F,pag,h='',**k):
-        x=b.new_context(reduced_motion='reduce',**k); x.add_init_script("try{if(!sessionStorage.x){sessionStorage.x=1;%s}}catch{}"%h); g=x.new_page(); g.set_default_timeout(6000); g.on('pageerror',lambda e:err.append(str(e))); g.route('**/*',rete(F,pag)); return x,g
+        x=b.new_context(reduced_motion='reduce',**k); x.add_init_script("try{if(!sessionStorage.x){sessionStorage.x=1;%s}}catch{}"%h); g=x.new_page(); g.set_default_timeout(6000); g.set_default_navigation_timeout(30000); g.on('pageerror',lambda e:err.append(str(e))); g.route('**/*',rete(F,pag)); return x,g
     F=Finti(); x,g=apri(F,p2,viewport={'width':1540,'height':700}); g.goto('about:blank'); g.goto('http://127.0.0.1:9190/'); g.mouse.move(770,350); g.wait_for_timeout(800)
     def scatta(n):
         if foto: g.screenshot(path=str(foto/f'fin-{n}.png'))

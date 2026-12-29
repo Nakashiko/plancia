@@ -1,5 +1,5 @@
 """Prove degli scaricamenti: uso prova_prendi.py <plancia-pc>. Un sito https finto (con una sua autorità) che cade, cambia, mente e non sa riprendere; e un Payload Manager finto."""
-import hashlib,http.client,http.server,json,os,pathlib,re,signal,ssl,subprocess,sys,tempfile,threading,time,urllib.parse
+import atexit,hashlib,http.client,http.server,json,os,pathlib,re,signal,ssl,subprocess,sys,tempfile,threading,time,urllib.parse
 B=sys.argv[1]; os.environ.update(ASAN_OPTIONS='detect_leaks=1',UBSAN_OPTIONS='halt_on_error=1'); esiti=[]
 def ok(n,c,d=''): esiti.append(bool(c)); print('ok  ' if c else 'NO  ',n,'' if c else repr(d)[:900],flush=True)
 T=tempfile.TemporaryDirectory(dir=pathlib.Path.home(),ignore_cleanup_errors=True); K=pathlib.Path(T.name); R=K/'casa'; D=R/'data'
@@ -72,7 +72,7 @@ class M(http.server.BaseHTTPRequestHandler):
 pm=W(('127.0.0.1',0),M); threading.Thread(target=pm.serve_forever,daemon=True).start()
 class P:
     def __init__(s,porta=9341,*a):
-        s.porta=porta; s.p=subprocess.Popen([B,'--radice',str(R),'--porta',str(porta),'--devia',f'127.0.0.1:{w.server_port}','--radice-rete',str(K/'ca.pem'),'--pm',str(pm.server_port),*a],stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+        s.porta=porta; s.p=subprocess.Popen([B,'--radice',str(R),'--porta',str(porta),'--devia',f'127.0.0.1:{w.server_port}','--radice-rete',str(K/'ca.pem'),'--pm',str(pm.server_port),*a],stdout=subprocess.PIPE,stderr=subprocess.PIPE); atexit.register(s.p.kill)
         for _ in range(200):
             try:
                 if s.http('GET','/api/console')[0]==200: break
@@ -94,7 +94,7 @@ class P:
     def metti(s,url,nome,**k): r=s('accoda',url=url,nome=nome,**k); return r[1].get('id') or r
     def chiudi(s): s.http('POST','/api/chiudi',None,{'X-Plancia':'1'}); o,e=s.p.communicate(timeout=30); return s.p.returncode==0 and b'Sanitizer' not in e and b'runtime error' not in e,e.decode()[-1500:]
 C='https://cdn.esempio.it'; q=P(); pezzi=lambda:[x for x in (D/'plancia/scarichi').glob('*')] if (D/'plancia/scarichi').exists() else []
-r=q('coda'); ok('coda vuota, e finché non si chiede niente non si collega a niente e non scrive niente',r==(200,{'v':0,'serie':'/data/downloads','coda':[]}) and not LOG and not (D/'plancia/scarichi.txt').exists() and not (D/'downloads').exists(),(r,LOG))
+r=q('coda'); ok('coda vuota, e finché non si chiede niente non si collega a niente e non scrive niente',r==(200,{'v':0,'serie':'/data/downloads','salvata':True,'coda':[]}) and not LOG and not (D/'plancia/scarichi.txt').exists() and not (D/'downloads').exists(),(r,LOG))
 r=q('guarda',url='https://github.com/tizio/app'); ok('una pagina GitHub: versione, data e file veri, con peso e impronta',r[0]==200 and r[1]['ver']=='v1.2' and r[1]['data']=='2026-12-20' and not r[1]['prova'] and [(x['n'],x['b'],x['sha']) for x in r[1]['file']]==[(n,len(F[n]),sha(F[n])) for n in('grande.bin','piccolo.elf')],r); G=r[1]['file']
 r=[q('guarda',url='https://github.com/tizio/app'+x)[0] for x in('/','.git','/releases','/releases/latest')]; ok('le altre forme della stessa pagina',r==[200]*4,r)
 r=q('guarda',url='https://github.com/caio/prova'); ok('solo versioni di prova: lo dice',r[0]==200 and r[1]['prova'] and r[1]['ver']=='beta3',r)
@@ -131,12 +131,16 @@ STATO['lento']=.03; i=q.metti(C+'/f/grande.bin','via.bin')
 while q.voce(i)['fatti']<1_000_000: time.sleep(.03)
 q('togli',id=i); x=q.fine(i); ok('annullato mentre scende: sparisce, e sul disco non resta niente',x is None and not pezzi() and not (D/'downloads/via.bin').exists(),(x,pezzi())); STATO['lento']=0
 i=q.metti(C+'/f/piccolo.elf','prog.elf'); q.fine(i); q('togli',id='finiti'); ok('togli i finiti: la lista si svuota, i file restano',q('coda')[1]['coda']==[] and (D/'downloads/prog.elf').exists() and not (D/'plancia/scarichi.txt').exists(),q('coda'))
+# al posto del file d'appoggio c'è una cartella piena: la coda non si può scrivere
+X=D/'plancia/scarichi.txt.n'; X.mkdir(); (X/'a').write_text('a'); n=len(LOG); r=q('accoda',url=C+'/f/piccolo.elf',nome='mai.elf'); time.sleep(.4); ok('se la coda non si salva, non dice di aver aggiunto: lo rifiuta e non scarica',r==(409,{'errore':'non_salvata'}) and q('coda')[1]['coda']==[] and len(LOG)==n and not (D/'downloads/mai.elf').exists(),(r,q('coda'),LOG))
+(X/'a').unlink(); X.rmdir(); STATO['lento']=.03; i=q.metti(C+'/f/grande.bin','salvo.bin'); prima=(D/'plancia/scarichi.txt').read_text('utf8'); X.mkdir(); (X/'a').write_text('a'); r=q('pausa',id=i); x=q.fine(i,stati=('pausa',)); a=q('coda')[1]['salvata']; intera=(D/'plancia/scarichi.txt').read_text('utf8')
+ok('se smette di salvarsi dopo, lo dice e quella di prima resta intera',a is False and x['stato']=='pausa' and i in intera and intera.count('\n')==1,(r,a,x,intera)); (X/'a').unlink(); X.rmdir(); a=q('coda')[1]['salvata']; l=(D/'plancia/scarichi.txt').read_text('utf8').split('\t'); ok('appena si può, si salva da sola',a is True and l[0]==i and l[1]=='3',(a,l)); STATO['lento']=0; q('togli',id=i)
 r=q('catalogo'); ok('il catalogo è quello di Payload Manager',r==(200,CAT),r)
 PM.clear(); r=q('installa',prog='alfa',da='https://cat.esempio.it/p.json?a=1&mode=x'); u=urllib.parse.urlparse(PM[0][1]); ok('installa: lo chiede a Payload Manager, con il suo permesso e senza toccare altro',r[1]['ok'] and PM[0][0]=='POST' and PM[0][2]=='1' and urllib.parse.parse_qs(u.query)=={'mode':['replace'],'id':['alfa'],'source_url':['https://cat.esempio.it/p.json?a=1&mode=x']},(r,PM))
 r=[q('installa',prog=a,da='https://cat.esempio.it/p.json')[1] for a in('pldmgr','a&b','../x','rotto')]; ok('installa: non aggiorna Payload Manager da sotto i piedi, e riporta i suoi rifiuti',r==[{'errore':'pm_da_solo'},{'errore':'percorso'},{'errore':'percorso'},{'ok':False,'message':'Download failed'}],r)
 PM.clear(); (D/'finto.elf').write_bytes(b'ciao'); r=q('in_pm',via='/data/downloads/prog.elf'),q('in_pm',via='/data/finto.elf'),q('in_pm',via='/data/downloads/grande.bin'),q('in_pm',via='/system/x.elf'); ok('consegna un programma a Payload Manager, solo se è un programma',r[0][0]==200 and len(PM)==1 and PM[0][1]=='/manage:upload?mode=replace&filename=prog.elf' and PM[0][3]==F['piccolo.elf'] and [a[1]['errore'] for a in r[1:]]==['non_programma','non_programma','sistema'],(r,[a[:3] for a in PM]))
-ok('non dice a nessuno chi sei: solo il nome del programma',{a[4] for a in LOG}=={'Plancia/0.12'} and all(set(a[5])<={'Host','User-Agent','Accept','Accept-Encoding','Connection','Range','If-Range'} for a in LOG),LOG[-1])
+ok('non dice a nessuno chi sei: solo il nome del programma',len(LOG)>3 and {a[4] for a in LOG}=={'Plancia/0.13'} and all(set(a[5])<={'Host','User-Agent','Accept','Accept-Encoding','Connection','Range','If-Range'} for a in LOG),LOG[-1:])
 r=q.chiudi(); ok('memoria pulita',r[0],r[1]); q=P(9342,'--lontano','1','--pm','1'); r=[q(v,url=C+'/f/piccolo.elf',nome='a')[0] for v in('coda','guarda','accoda','pausa','riprendi','togli','catalogo','installa','in_pm')]; ok('da fuori senza il codice della TV: niente',r==[401]*9,r); q.chiudi()
 q=P(9343,'--pm','1'); r=q('catalogo'); ok('Payload Manager spento: lo dice',r==(409,{'errore':'pm_spento'}),r); (D/'plancia/scarichi.txt').write_text('rotto\n'+'a'*32+'\t0\t5\t0\t\t\t\t\t/data\t../x\thttps://a.it/b\n'+'\t'*40+'\n'); r=q.chiudi(); q=P(9343); ok('una coda rovinata sul disco non fa danni',q('coda')[1]['coda']==[] and r[0],r); r=q.chiudi(); ok('memoria pulita, alla fine',r[0],r[1])
 (D/'plancia/scarichi.txt').write_text('\t'.join(['c'*32,'3','3004','0','','','cdn.esempio.it','','/data/downloads','vecchia coda.elf',C+'/f/piccolo.elf'])+'\n'); q=P(9344); a=q('coda')[1]['coda']; q('riprendi',id='c'*32); x=q.fine('c'*32); r=q.chiudi(); ok('una coda lasciata dalla 0.11 si riprende',len(a)==1 and a[0]['stato']=='pausa' and x['stato']=='fatto' and (D/'downloads/vecchia coda.elf').read_bytes()==F['piccolo.elf'] and r[0],(a,x,r))
-print(sum(esiti),'su',len(esiti)); sys.exit(not(len(esiti)>=37 and all(esiti)))
+print(sum(esiti),'su',len(esiti)); sys.exit(not(len(esiti)>=40 and all(esiti)))

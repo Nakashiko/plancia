@@ -1,5 +1,5 @@
 """La schermata Scarica in un browser vero, con un modulo finto. uso: prova_scarica_pagina.py <p.html> <p-tv.html> <api-console.json> [cartella foto]"""
-import http.server,json,pathlib,sys,threading,time,urllib.parse
+import http.server,json,os,pathlib,sys,threading,time,urllib.parse
 from playwright.sync_api import sync_playwright
 sys.path.insert(0,str(pathlib.Path(__file__).parent)); from file_finti import Finti
 p1,p2=(pathlib.Path(x).read_bytes() for x in sys.argv[1:3]); dati=json.loads(pathlib.Path(sys.argv[3]).read_text('utf8')); foto=pathlib.Path(sys.argv[4]) if len(sys.argv)>4 else None; esiti=[]; err=[]
@@ -60,9 +60,9 @@ def fonte(r):
         i=x[0]; o.append({'nome':x[0].title(),'icona':'','fonte':f'https://github.com/a/{i.lower()}/releases','autore':{'ver':{'alfa':'v1.1','beta':'v2.0'}.get(i,'v1.0'),'data':'2026-12-20'}})
     r.fulfill(status=200,content_type='application/json',headers={'Access-Control-Allow-Origin':'*'},body=json.dumps(o if n else {}))
 with sync_playwright() as p:
-    b=p.chromium.launch(channel='msedge',headless=True)
+    b=p.chromium.launch(channel=os.environ.get('PLANCIA_BROWSER','msedge'),headless=True)
     def apri(f,h='',ancora='#scarica',**k):
-        global F; F=f; x=b.new_context(reduced_motion='reduce',**k); x.add_init_script("try{if(!sessionStorage.x){sessionStorage.x=1;%s}}catch{}"%h); x.route('http://versioni.prova:9191/**',fonte); g=x.new_page(); g.set_default_timeout(3000); g.on('pageerror',lambda e:err.append(str(e))); g.goto(U+ancora); g.wait_for_timeout(900); return x,g
+        global F; F=f; x=b.new_context(reduced_motion='reduce',**k); x.add_init_script("try{if(!sessionStorage.x){sessionStorage.x=1;%s}}catch{}"%h); x.route('http://versioni.prova:9191/**',fonte); g=x.new_page(); g.set_default_timeout(3000); g.set_default_navigation_timeout(30000); g.on('pageerror',lambda e:err.append(str(e))); g.goto(U+ancora); g.wait_for_timeout(900); return x,g
     def scatta(n,**k):
         if foto: g.screenshot(path=str(foto/f'dl-{n}.png'),**k)
     Q=lambda s:g.evaluate(s); D=lambda:Q("()=>$('#velina').hidden?null:[$('#domanda h2').textContent,$('#dmp').textContent,[...$('#domanda').querySelectorAll('.scelte button')].map(b=>b.textContent)]"); largo=lambda:Q("()=>document.documentElement.scrollWidth<=innerWidth"); coda=lambda:Q("()=>$$('#sql .riga').map(r=>[r.querySelector('h3').textContent,r.querySelector('.dida').textContent,[...r.querySelectorAll('button')].map(b=>b.textContent)])"); attivo=lambda:Q("()=>document.activeElement.dataset.az||document.activeElement.id||document.activeElement.textContent")

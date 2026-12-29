@@ -17,7 +17,7 @@ typedef struct { char c[12], id[10], fw[8], n[160]; int64_t t; } Errore; /* codi
 typedef struct { char posto[100], nome[100], da; int corre, manca; } Avvio;  /* un programma dell'avvio automatico; manca: è in elenco ma il file non c'è */
 typedef struct { Titolo *t; Programma *p; int np; int n; int64_t libero, totale, letti; int db, misura, riquadro; char fw[12]; uint32_t fwn; int servizi[3];
   Errore *e; int ne, errori_letti; int64_t errori_data; Avvio a[MAX_AVVIO]; int na, avvio_letto, avvio_spento, avvio_attesa; char indirizzo[32]; } Console;
-#define VERSIONE "0.12"
+#define VERSIONE "0.13"
 extern char RADICE[512];                                   /* vuota sulla console; una cartella finta sul PC */
 uint8_t *leggi_file(const char *via, size_t max, size_t *n); /* dentro RADICE */
 void leggi_console(Console *c);                            /* tutto tranne i pesi */

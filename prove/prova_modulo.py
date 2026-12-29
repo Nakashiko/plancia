@@ -1,9 +1,9 @@
 """Prove del modulo su PC: uso prova_modulo.py <plancia-pc> <cartella finte>. Il programma è compilato con i controlli di memoria."""
-import hashlib,json,os,pathlib,random,re,socket,struct,subprocess,sys,threading,time,urllib.request,zlib
+import atexit,hashlib,json,os,pathlib,random,re,socket,struct,subprocess,sys,threading,time,urllib.request,zlib
 B,F=sys.argv[1],pathlib.Path(sys.argv[2]); os.environ.update(ASAN_OPTIONS='detect_leaks=1',UBSAN_OPTIONS='halt_on_error=1'); esiti=[]
 def ok(n,c,d=''): esiti.append(bool(c)); print('ok  ' if c else 'NO  ',n,'' if c else d)
 def avvia(casa,porta,*a):
-    p=subprocess.Popen([B,'--radice',str(F/casa),'--porta',str(porta),*a],stdout=subprocess.PIPE,stderr=subprocess.PIPE); 
+    p=subprocess.Popen([B,'--radice',str(F/casa),'--porta',str(porta),*a],stdout=subprocess.PIPE,stderr=subprocess.PIPE); atexit.register(p.kill); 
     for _ in range(100):
         try: socket.create_connection(('127.0.0.1',porta),1).close(); break
         except OSError: time.sleep(.05)

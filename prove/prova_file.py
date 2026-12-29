@@ -1,5 +1,5 @@
 """Prove del gestore file: uso prova_file.py <plancia-pc>. Una console finta con dischi montati davvero (unshare), così "un altro disco" è vero."""
-import hashlib,http.client,json,os,pathlib,subprocess,sys,tempfile,threading,time,urllib.parse
+import atexit,hashlib,http.client,json,os,pathlib,subprocess,sys,tempfile,threading,time,urllib.parse
 if os.environ.get('DENTRO')!='1': sys.exit(subprocess.call(['unshare','-Urm',sys.executable,__file__,*sys.argv[1:]],env={**os.environ,'DENTRO':'1'}))
 B=sys.argv[1]; os.environ.update(ASAN_OPTIONS='detect_leaks=1',UBSAN_OPTIONS='halt_on_error=1'); esiti=[]
 def ok(n,c,d=''): esiti.append(bool(c)); print('ok  ' if c else 'NO  ',n,'' if c else repr(d)[:900],flush=True)
@@ -18,7 +18,7 @@ os.symlink(R/'system',D/'scappa'); scrivi(D/'conlink/a'); os.symlink('/etc/passw
 os.mkdir(os.fsencode(str(D))+b'/brutto\xff'); scrivi(U/'arrivo/gia.txt','c')
 class C:
     def __init__(s,porta,*a):
-        s.p=subprocess.Popen([B,'--radice',str(R),'--porta',str(porta),*a],stdout=subprocess.PIPE,stderr=subprocess.PIPE); s.porta=porta; s.k=''
+        s.p=subprocess.Popen([B,'--radice',str(R),'--porta',str(porta),*a],stdout=subprocess.PIPE,stderr=subprocess.PIPE); atexit.register(s.p.kill); s.porta=porta; s.k=''
         for _ in range(200):
             try:
                 j=s.http('GET','/api/console')
@@ -99,6 +99,8 @@ t=time.time(); q('sposta',via='/data/prese/maipronta',a='/data/altrove'); z=q.fi
 scrivi(D/'plancia/copia/resto/meta.bin','vecchio'); q=C(9311,'--totale','900000000000','--libero','300000000000'); q('copia',via='/data/lavoro/vuoto.txt',a='/data/homebrew'); z=q.fine(); ok('gli avanzi di una copia interrotta dalla corrente spariscono alla prossima',z['fase']==5 and not (D/'plancia/copia').exists() and (D/'plancia/icona/conf').exists(),z)
 q('copia',via='/data/troppo.bin',a='/mnt/usb0'); z=q.fine(); ok('disco che si riempie a metà: si ferma, pulisce, lo dice',z['fase']==6 and z['errore']=='spazio' and z['fatti']>0 and not (U/'troppo.bin').exists() and not (U/'.plancia-copia').exists(),z)
 q('sposta',via='/data/troppo.bin',a='/mnt/usb0'); z=q.fine(); ok('spostamento fallito: l\'originale resta',z['fase']==6 and (D/'troppo.bin').stat().st_size==42_000_000,z)
+(D/'tanti').mkdir(); [(D/f'tanti/f{i:05}').touch() for i in range(9003)]; r=[q('elenco',via='/data/tanti',da=str(d))[1] for d in(0,4000,8000,9003,99999)]; ok('9.003 file: li dà a gruppi, tutti e una volta sola',[(len(x['voci']),x['resto']) for x in r]==[(4000,5003),(4000,1003),(1003,0),(0,0),(0,0)] and len({v['n'] for x in r for v in x['voci']})==9003,[(len(x['voci']),x['resto']) for x in r]); ok('un punto di partenza storto: rifiutato',[q('elenco',via='/data/tanti',da=d)[0] for d in('-1','1a','99999999','1 ')]==[400]*4)
+[x.unlink() for x in (D/'tanti').iterdir()]; (D/'tanti').rmdir()
 (R/'user/app').rename(R/'user/app2'); r=q('elimina',via='/data/lavoro/Altra')[1]; (R/'user/app2').rename(R/'user/app'); ok('se non può sapere quali app sono installate, non elimina',r=={'errore':'incerto'},r); r=q.chiudi(); ok('memoria pulita',r[0],r[2])
 q=C(9312,'--lontano','1'); r=[q(v,via='/data',a='/data')[0] for v in('elenco','lavoro','copia','sposta','rinomina','cartella','elimina','ferma')]; ok('da fuori senza chiave: niente, nemmeno l\'elenco',r==[401]*8,r); q.k='0'*32; ok('chiave inventata: rifiutata',q('elenco')[0]==401); q.k=''; ok('chiave vuota: rifiutata',q('elenco')[0]==401)
 import re,select
@@ -112,4 +114,4 @@ r=q('abbina'); c=avviso(); ok('il codice per entrare va solo sulla TV',r==(200,{
 r=q('elimina',via='/data/lavoro/Altra'); c=avviso(); ok('da fuori anche con la chiave eliminare chiede il codice della TV',r[1]['codice'] is None and c and (D/'lavoro/Altra').exists(),r); v=[q('elimina',via='/data/lavoro/Altra',codice='1')[0] for _ in range(5)]; ok('cinque codici sbagliati: fermo un minuto, e il codice giusto non vale più',v==[403]*4+[429] and q('elimina',via='/data/lavoro/Altra',codice=c)[0]==429 and (D/'lavoro/Altra').exists(),v)
 r=q.chiudi(); ok('memoria pulita, da fuori',r[0],r[2]); ok('sistema, servizi e app installate intatti',(R/'system/priv/lib.sprx').read_text()=='sony' and all((D/s/'conf').read_text()=='servizio' for s in('pldmgr','shadowmount','plancia/icona','nanodns','elnino_autoloader')) and (D/'homebrew/Alfa/eboot.bin').stat().st_size==5000 and (D/'homebrew/beta.exfat').stat().st_size==7000)
 for p in(D/'montata/dentro',U): subprocess.call(['umount',str(p)])
-print(sum(esiti),'su',len(esiti)); sys.exit(not(len(esiti)>=63 and all(esiti)))
+print(sum(esiti),'su',len(esiti)); sys.exit(not(len(esiti)>=65 and all(esiti)))

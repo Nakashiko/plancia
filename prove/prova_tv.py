@@ -1,11 +1,11 @@
 """Usa la pagina della TV come fa la PS5: 1540x700, L1/R1 = F5/F6, frecce, croce = clic dove sta il puntatore, cerchio = indietro.
 uso: prova_tv.py <pagina-tv.html> <risposta di /api/console in un file json> [cartella per le foto]"""
-import json,pathlib,sys,time
+import json,os,pathlib,re,sys,time
 sys.path.insert(0,str(pathlib.Path(__file__).parent)); from file_finti import Finti
 FILE=Finti()
 from playwright.sync_api import sync_playwright
 pag=pathlib.Path(sys.argv[1]).read_text('utf8'); dati=pathlib.Path(sys.argv[2]).read_text('utf8'); foto=pathlib.Path(sys.argv[3]) if len(sys.argv)>3 else None; esiti=[]; chiesti=[]; fasi=[]; finta={}
-dj=json.loads(dati); dj['sm']=True; [t.setdefault('modo','c' if t.get('hb') else 'p') for t in dj['titoli']]; dati=json.dumps(dj)
+dj=json.loads(dati); dj['sm']=True; [t.setdefault('modo','c' if t.get('hb') else 'p') for t in dj['titoli']]; [t.update(icona=1) for t in dj['titoli']]; any(t['uri'] and re.fullmatch(r'\d+(\.\d+){2}',t['ver']) for t in dj['titoli']) or dj['titoli'][0].update(uri='https://x.it/a.json',ver='1.000.000'); dati=json.dumps(dj)
 def ok(n,v,x=''): esiti.append(bool(v)); print(('ok   ' if v else 'NO   ')+n,'' if v else x,flush=True)
 def rete(r):
     u=r.request.url
@@ -20,12 +20,12 @@ def rete(r):
     elif any(k in u for k in('/icona/','/mini/','/velo/')): r.fulfill(body=ROSSA,content_type='image/png')
     else: r.fulfill(status=404,body='')
 # nella custodia rossa di prova: dove finisce il rosso e quanto è alto a sinistra e a destra
-GEOMETRIA="""()=>$$('.pezzo canvas.tela').map(c=>{const w=c.width,h=c.height,p=c.getContext('2d').getImageData(0,0,w,h).data,al=x=>{let n=0;for(let y=0;y<h;y++){const i=(y*w+x)*4;if(p[i]>150&&p[i+1]<70&&p[i+2]<100&&p[i+3]>200)n++}return n};let a=w,b=0;for(let x=0;x<w;x++)if(al(x)>h*.3){a=Math.min(a,x);b=Math.max(b,x)}return{w,h,a,b,dentro:a>w*.05&&b<w*.97&&b>w*.8,sin:al(a+3),des:al(b-3),stretta:al(b-3)<al(a+3)*.97}})"""
+GEOMETRIA="""()=>$$('.pezzo canvas.tela').map(c=>{const w=c.width,h=c.height,p=c.getContext('2d').getImageData(0,0,w,h).data,al=x=>{let n=0;for(let y=0;y<h;y++){const i=(y*w+x)*4;if(p[i]>150&&p[i+1]<70&&p[i+2]<100&&p[i+3]>200)n++}return n};let a=w,b=0;for(let x=0;x<w;x++)if(al(x)>h*.3){a=Math.min(a,x);b=Math.max(b,x)}return{w,h,a,b,dentro:a>w*.05&&b<w*.975&&b>w*.8,sin:al(a+3),des:al(b-3),stretta:al(b-3)<al(a+3)*.97}})"""
 def icona():
     import struct,zlib; k=lambda t,d: struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)); return b'\x89PNG\r\n\x1a\n'+k(b'IHDR',struct.pack('>IIBBBBB',512,512,8,2,0,0,0))+k(b'IDAT',zlib.compress((b'\0'+bytes((200,30,60))*512)*512))+k(b'IEND',b'')
 ROSSA=icona()
 with sync_playwright() as p:
-    b=p.chromium.launch(channel='msedge',headless=True); x=b.new_context(viewport={'width':1540,'height':700},locale='it-IT',reduced_motion='reduce'); g=x.new_page(); err=[]; g.on('pageerror',lambda e:err.append(str(e))); g.route('**/*',rete)
+    b=p.chromium.launch(channel=os.environ.get('PLANCIA_BROWSER','msedge'),headless=True); x=b.new_context(viewport={'width':1540,'height':700},locale='it-IT',reduced_motion='reduce'); g=x.new_page(); err=[]; g.on('pageerror',lambda e:err.append(str(e))); g.route('**/*',rete)
     g.goto('about:blank'); g.goto('http://127.0.0.1:9190/'); g.mouse.move(770,350); time.sleep(1.2)
     S=lambda:g.evaluate("""()=>{const e=$('.scelto'),b=e&&e.getBoundingClientRect();return{v:location.hash.slice(1),y:Math.round(scrollY),s:e&&(e.id||e.getAttribute('aria-label')||e.textContent).trim().slice(0,40),k:e&&e.className,vis:!!b&&b.top>=0&&b.bottom<=innerHeight+4,t:$('#ti').textContent,x:$('#tx').textContent,fine:scrollY+innerHeight>=H.scrollHeight-3,over:H.scrollWidth-innerWidth}}""")
     def premi(k,a=.12): g.keyboard.press(k); time.sleep(a)

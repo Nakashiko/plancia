@@ -64,7 +64,7 @@ export PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk
 ./build.sh
 ```
 
-You get `out/plancia.elf` and `out/plancia-pc`, the same program for the PC, used by the tests in `prove/`. zlib and Mbed TLS are downloaded from their authors and checked.
+You get `out/plancia.elf` and `out/plancia-pc`, the same program for the PC, used by the tests in `prove/`: `./test.sh module` checks the program, `./test.sh pages` checks the page in a browser. zlib and Mbed TLS are downloaded from their authors and checked.
 
 Code comments are in Italian; [`docs/struttura.it.md`](docs/struttura.it.md) explains every file.
 

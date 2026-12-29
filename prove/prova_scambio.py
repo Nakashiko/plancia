@@ -1,5 +1,5 @@
 """Prove dello scambio con telefono e PC: uso prova_scambio.py <plancia-pc> [--grande]. Console finta con un disco montato davvero (unshare). --grande scrive 4,2 GB veri."""
-import hashlib,http.client,io,json,os,pathlib,re,socket,subprocess,sys,tempfile,threading,time,urllib.parse,zipfile
+import atexit,hashlib,http.client,io,json,os,pathlib,re,socket,subprocess,sys,tempfile,threading,time,urllib.parse,zipfile
 if os.environ.get('DENTRO')!='1': sys.exit(subprocess.call(['unshare','-Urm',sys.executable,__file__,*sys.argv[1:]],env={**os.environ,'DENTRO':'1'}))
 B=sys.argv[1]; os.environ.update(ASAN_OPTIONS='detect_leaks=1:quarantine_size_mb=8',UBSAN_OPTIONS='halt_on_error=1'); esiti=[]; PORTA=9331
 def ok(n,c,d=''): esiti.append(bool(c)); print('ok  ' if c else 'NO  ',n,'' if c else repr(d)[:900],flush=True)
@@ -11,7 +11,7 @@ scrivi(R/'system/priv/lib.sprx','sony'); scrivi(R/'user/home/1000/prova','salvat
 ARRIVO=D/'plancia/arrivo'
 class C:
     def __init__(s,*a):
-        s.p=subprocess.Popen([B,'--radice',str(R),'--porta',str(PORTA),'--totale','900000000000','--libero','300000000000',*a],stdout=subprocess.PIPE,stderr=subprocess.PIPE); s.k=''
+        s.p=subprocess.Popen([B,'--radice',str(R),'--porta',str(PORTA),'--totale','900000000000','--libero','300000000000',*a],stdout=subprocess.PIPE,stderr=subprocess.PIPE); atexit.register(s.p.kill); s.k=''
         for _ in range(200):
             try:
                 if s.http('GET','/api/console')[0]==200: break

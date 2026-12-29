@@ -1,4 +1,4 @@
-name: Build
+name: Build and test
 on:
   push:
   pull_request:
@@ -7,6 +7,7 @@ permissions:
 jobs:
   elf:
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y clang-18 lld-18
@@ -16,7 +17,20 @@ jobs:
           git -C "$RUNNER_TEMP/sdk" checkout dfcd88c5b30c6afd60a8ee771e46fef23e6a6aa0
           make -C "$RUNNER_TEMP/sdk" DESTDIR="$RUNNER_TEMP/ps5-payload-sdk" install
       - run: PS5_PAYLOAD_SDK="$RUNNER_TEMP/ps5-payload-sdk" ./build.sh
+      - name: Test the module
+        run: |
+          # the tests mount small drives inside a user namespace, which Ubuntu 24.04 blocks by default
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          ./test.sh module
       - uses: actions/upload-artifact@v4
         with:
           name: plancia
           path: out/plancia.elf
+  pages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --break-system-packages playwright==1.62.0
+      - name: Test the page in Chrome
+        run: PLANCIA_BROWSER=chrome ./test.sh pages

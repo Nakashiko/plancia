@@ -37,9 +37,9 @@ T=tempfile.TemporaryDirectory(ignore_cleanup_errors=True); C=pathlib.Path(T.name
 def fai(n,b): p=C/n; p.parent.mkdir(parents=True,exist_ok=True); p.write_bytes(b); return str(p)
 f1,f2,f3=fai('foto è.jpg',caso),fai('note.txt',b'ciao'),fai('zero.bin',b''); fai('Gioco/a/uno.bin',caso[:70000]); fai('Gioco/due.txt',b'22')
 with sync_playwright() as p:
-    b=p.chromium.launch(channel='msedge',headless=True)
+    b=p.chromium.launch(channel=os.environ.get('PLANCIA_BROWSER','msedge'),headless=True)
     def apri(F,h='',**k):
-        S.F=F; x=b.new_context(reduced_motion='reduce',accept_downloads=True,**k); x.add_init_script("try{if(!sessionStorage.x){sessionStorage.x=1;%s}}catch{}"%h); g=x.new_page(); g.set_default_timeout(6000); g.on('pageerror',lambda e:err.append(str(e))); g.goto(U+'#file'); g.wait_for_timeout(900); return x,g
+        S.F=F; x=b.new_context(reduced_motion='reduce',accept_downloads=True,**k); x.add_init_script("try{if(!sessionStorage.x){sessionStorage.x=1;%s}}catch{}"%h); g=x.new_page(); g.set_default_timeout(6000); g.set_default_navigation_timeout(30000); g.on('pageerror',lambda e:err.append(str(e))); g.goto(U+'#file'); g.wait_for_timeout(900); return x,g
     def scatta(n):
         if foto: g.screenshot(path=str(foto/f'sc-{n}.png'))
     Q=lambda s:g.evaluate(s); D=lambda:Q("()=>$('#velina').hidden?null:[$('#domanda h2').textContent,$('#dmp').textContent,[...$('#domanda').querySelectorAll('.scelte button')].map(b=>b.textContent)]")
@@ -71,7 +71,9 @@ with sync_playwright() as p:
     g.locator('#fl button',has_text='/system').click(); g.wait_for_timeout(500); g.locator('.tess').first.click(button='right'); z=D(); ok('nel sistema né invio né scarico',z and not {'Scarica','Invia file qui'}&set(z[2]) and not Q("()=>!!$('[data-fa=manda]')"),z); g.keyboard.press('Escape'); ok('nessun errore sul computer',not err,err); x.close()
     F=Finti(tv=False); x,g=apri(F,"localStorage.chiave='%s';sessionStorage.fv='/data/downloads'"%('a'*32),viewport={'width':393,'height':852},is_mobile=True,has_touch=True)
     z=Q("()=>[$$('#fa button').map(b=>b.textContent),H.scrollWidth-innerWidth]"); ok('sul telefono, in inglese, tutto nello schermo',z==[['Select','Upload files','Menu'],0],z); r=Q("()=>new Set($$('#fa button').map(b=>b.offsetTop)).size"); ok('i pulsanti del telefono su una riga sola',r==1,r); scatta('t1'); g.tap('[data-fa=menu]'); z=D(); ok('dal telefono non propone le cartelle',z and 'Upload files here' in z[2] and 'Upload a folder here' not in z[2],z); g.tap('[data-d=nuova]'); g.tap('[data-d=chiudi]')
-    S.lento=.05; g.set_input_files('#fi',[f1]); g.wait_for_timeout(700); z=D(); r=Q("()=>(r=>[r.left>=0,r.right<=innerWidth,r.bottom<=innerHeight])($('#domanda').getBoundingClientRect())"); ok('la finestra dell\'invio sta nel telefono',z and z[0]=='Uploading foto è.jpg' and all(r),(z,r)); scatta('t2'); g.goto('about:blank'); g.wait_for_timeout(700); ok('se chiudo la pagina l\'invio si annulla da solo',F.inv is None and '/data/downloads/foto è.jpg' not in F.t); x.close()
+    S.lento=.4; g.set_input_files('#fi',[f1]); g.wait_for_timeout(700); z=D(); r=Q("()=>(r=>[r.left>=0,r.right<=innerWidth,r.bottom<=innerHeight])($('#domanda').getBoundingClientRect())"); ok('la finestra dell\'invio sta nel telefono',z and z[0]=='Uploading foto è.jpg' and all(r),(z,r)); scatta('t2'); via=F.inv is not None; g.goto('about:blank'); t0=time.time()
+    while F.inv is not None and time.time()-t0<5: g.wait_for_timeout(50)
+    ok('se chiudo la pagina l\'invio si annulla da solo',via and F.inv is None and '/data/downloads/foto è.jpg' not in F.t,(via,F.inv is None)); print('annullato dopo',round(time.time()-t0,2),'s'); x.close()
     F=Finti(tv=False); x,g=apri(F,"sessionStorage.fv='/data/downloads'",viewport={'width':393,'height':852}); ok('senza codice niente invio',not Q("()=>!!$('[data-fa=manda]')")); x.close()
     F=Finti(); x,g=apri(F,"sessionStorage.fv='/data/downloads'",viewport={'width':1540,'height':700},user_agent='Mozilla/5.0 (PlayStation; PlayStation 5/14.42)'); ok('sulla TV invio e scarico non ci sono',Q("()=>TV&&!$('#fi')&&$$('#fa button').map(b=>b.textContent).join()")=='New folder',Q("()=>$('#fa').textContent")); ok('nessun errore',not err,err); b.close()
 print(sum(esiti),'su',len(esiti)); sys.exit(not(all(esiti) and len(esiti)>=25))

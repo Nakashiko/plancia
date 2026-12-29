@@ -1,5 +1,5 @@
 """Prove del catalogo e dell'installazione delle app: uso prova_negozio.py <plancia-pc>. Un catalogo finto firmato con una chiave sua, zip buoni e cattivi, e uno ShadowMountPlus finto."""
-import hashlib,http.client,http.server,io,json,os,pathlib,re,shutil,signal,ssl,struct,subprocess,sys,tempfile,threading,time,urllib.parse,zipfile
+import atexit,hashlib,http.client,http.server,io,json,os,pathlib,re,shutil,signal,ssl,struct,subprocess,sys,tempfile,threading,time,urllib.parse,zipfile
 B=sys.argv[1]; os.environ.update(ASAN_OPTIONS='detect_leaks=1',UBSAN_OPTIONS='halt_on_error=1'); esiti=[]
 def ok(n,c,d=''): esiti.append(bool(c)); print('ok  ' if c else 'NO  ',n,'' if c else repr(d)[:900],flush=True)
 T=tempfile.TemporaryDirectory(dir=pathlib.Path.home(),ignore_cleanup_errors=True); K=pathlib.Path(T.name); R=K/'casa'; D=R/'data'; H=D/'homebrew'
@@ -38,7 +38,7 @@ class M(http.server.BaseHTTPRequestHandler):
 sm=W(('127.0.0.1',0),M); threading.Thread(target=sm.serve_forever,daemon=True).start()
 class P:
     def __init__(s,porta=9361,smp=None,*a):
-        s.porta=porta; s.p=subprocess.Popen([B,'--radice',str(R),'--porta',str(porta),'--devia',f'127.0.0.1:{w.server_port}','--radice-rete',str(K/'ca.pem'),'--negozio-chiave',PUB,'--sm',str(smp or sm.server_port),*a],stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+        s.porta=porta; s.p=subprocess.Popen([B,'--radice',str(R),'--porta',str(porta),'--devia',f'127.0.0.1:{w.server_port}','--radice-rete',str(K/'ca.pem'),'--negozio-chiave',PUB,'--sm',str(smp or sm.server_port),*a],stdout=subprocess.PIPE,stderr=subprocess.PIPE); atexit.register(s.p.kill)
         for _ in range(200):
             try:
                 if s.http('GET','/api/console')[0]==200: break

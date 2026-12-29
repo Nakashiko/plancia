@@ -24,15 +24,17 @@ static pthread_mutex_t Q = PTHREAD_MUTEX_INITIALIZER, G = PTHREAD_MUTEX_INITIALI
 static Scarico *C[MAX_CODA], *CORRE; static int NC, VIVO; static pthread_t FACCHINO; static volatile int FERMO, SMETTO; static double VELOCE;
 /* --- la coda sul disco. Con Q preso --- */
 static int mia_cartella(void) { char a[LUNGO]; return percorso(a, sizeof a, "/data/plancia") && (!mkdir(a, 0777) || errno == EEXIST); }
-static void salva(void) {
-  char a[LUNGO], b[LUNGO + 8]; if (!mia_cartella() || !percorso(a, sizeof a, "/data/plancia/scarichi.txt")) return;
-  if (!NC) { unlink(a); return; }
+static int PERSA; /* l'ultima volta la coda non è finita sul disco: la pagina lo dice, e si riprova a ogni sua domanda */
+static int salva(void) { /* 1 = al sicuro sul disco. Se non ci riesce, sul disco resta quella di prima, intera */
+  char a[LUNGO], b[LUNGO + 8]; PERSA = 1; if (!mia_cartella() || !percorso(a, sizeof a, "/data/plancia/scarichi.txt")) return 0;
+  if (!NC) { PERSA = unlink(a) && errno != ENOENT; return !PERSA; }
   Testo t = {0}; for (int i = 0; i < NC; i++) { const Scarico *s = C[i]; t_f(&t, "%s\t%d\t%lld\t%lld\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", s->id, s->stato, (long long)s->b, (long long)s->fatti, s->sha, s->segno, s->sito, s->errore, s->via, s->nome, s->url, s->app); }
   snprintf(b, sizeof b, "%s.n", a); int f = t.rotto ? -1 : open(b, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, 0666), ok = f >= 0; for (size_t i = 0; ok && i < t.n;) { ssize_t k = write(f, t.s + i, t.n - i); if (k < 0 && errno == EINTR) continue; if (k <= 0) ok = 0; else i += (size_t)k; }
   if (ok && fsync(f)) ok = 0;
-  if (f >= 0) close(f);
-  if (ok) (void)!rename(b, a); else unlink(b);
-  free(t.s);
+  if (f >= 0 && close(f)) ok = 0;
+  if (ok && muovi(b, a)) ok = 0;
+  if (!ok) unlink(b);
+  free(t.s); PERSA = !ok; return ok;
 }
 static int copia_campo(char *o, size_t m, const char *p) { size_t l = strlen(p); if (l >= m) return 0; memcpy(o, p, l + 1); return 1; }
 static int codice_app(const char *s) { return strlen(s) == 9 && strspn(s, "ABCDEFGHIJKLMNOPQRSTUVWXYZ") == 4 && strspn(s + 4, "0123456789") == 5; }
@@ -200,7 +202,7 @@ static int in_pm(const char *via, Testo *o) { /* un programma già sul disco: lo
 }
 /* --- le richieste della pagina --- */
 static int coda(Testo *o) {
-  pthread_mutex_lock(&Q); t_f(o, "{\"v\":%.0f,\"serie\":\"" SERIE "\",\"coda\":[", VELOCE);
+  pthread_mutex_lock(&Q); if (PERSA) salva(); t_f(o, "{\"v\":%.0f,\"serie\":\"" SERIE "\",\"salvata\":%s,\"coda\":[", VELOCE, PERSA ? "false" : "true");
   for (int i = 0; i < NC; i++) { const Scarico *s = C[i]; int m = s->stato == MONTA; t_f(o, "%s{\"id\":\"%s\",\"app\":\"%s\",\"stato\":\"%s\",\"b\":%lld,\"fatti\":%lld,\"firma\":%s,\"errore\":\"%s\",\"n\":", i ? "," : "", s->id, s->app, STATI[s->stato], (long long)(m ? MONTA_TUTTI : s->b), (long long)(m ? MONTA_FATTI : s->stato == FATTO ? s->b : s->fatti), s->sha[0] ? "true" : "false", s->errore); t_js(o, s->nome); t_f(o, ",\"via\":"); t_js(o, s->via); t_f(o, ",\"sito\":"); t_js(o, s->sito); t_f(o, "}"); }
   t_f(o, "]}"); pthread_mutex_unlock(&Q); return 200;
 }
@@ -221,7 +223,7 @@ static int in_coda(Scarico *s, const char *e, Testo *o) { /* da qui s è suo */
   for (int i = 0; i < NC && !e; i++) if (C[i]->stato != FATTO && (s->app[0] ? !strcmp(C[i]->app, s->app) : !strcmp(C[i]->url, s->url) && uguale(C[i]->via, s->via))) e = "gia_in_coda";
   for (int i = 0; i < NC && !e && NC >= MAX_CODA; i++) if (C[i]->stato == FATTO) leva(i--);
   if (!e && NC >= MAX_CODA) e = "troppe";
-  if (!e) { C[NC++] = s; if (al_lavoro()) { salva(); t_f(o, "{\"id\":\"%s\"}", s->id); s = NULL; } else { NC--; e = "memoria"; } }
+  if (!e) { C[NC++] = s; int prima = PERSA; if (!al_lavoro()) { NC--; e = "memoria"; } else if (!salva()) { NC--; PERSA = prima; e = "non_salvata"; } /* Q è ancora preso: nessuno ha cominciato a scaricarlo */ else { t_f(o, "{\"id\":\"%s\"}", s->id); s = NULL; } }
   pthread_mutex_unlock(&Q); free(s); return e ? dice(o, 409, e) : 200;
 }
 static int app(const char *corpo, Testo *o) { /* un'app del catalogo: indirizzo e impronta li dice il catalogo firmato, non chi la chiede */
