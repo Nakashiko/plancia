@@ -23,7 +23,7 @@ The pictures use invented games.
 
 ## Install
 
-You need a PS5 that already runs homebrew, with an ELF loader. Plancia has been tested on **one console, on firmware 14.42**. Other firmware versions may work, but nobody has tried them yet.
+You need a PS5 that already runs homebrew, with an ELF loader. Plancia has been tested on **one console, on firmware 14.42**. One person reported that an earlier version also works on 14.10. Other firmware versions may work, but nobody has confirmed them yet.
 
 **With Payload Manager.** Open *Settings → Manage Sources → Add Source* and paste:
 
