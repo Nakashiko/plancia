@@ -1,6 +1,6 @@
 /* Plancia, modulo per PS5. Copyright 2026. GPL-3.0-or-later (usa parti di ps5-payload-sdk).
-   Serve una pagina e un JSON sulla rete di casa. Va su Internet solo per quello che si chiede da Scarica (prendi.c, rete.c). Scrive solo la sua icona (riquadro.c), la nota delle versioni dei giochi (diagnosi.c) e quello che si chiede da Spazio (rimuovi.c), da File (file.c) e da Scarica. */
-#include "lettore.h"
+   Serve una pagina e un JSON sulla rete di casa. Va su Internet solo per quello che si chiede da Scarica (prendi.c, rete.c) e, al massimo una volta al giorno e se non lo si spegne, per sapere se è uscita una Plancia nuova (nuova_servi). Scrive solo la sua icona (riquadro.c), la nota delle versioni dei giochi (diagnosi.c) e quello che si chiede da Spazio (rimuovi.c), da File (file.c) e da Scarica. */
+#include "file.h"
 #include "rete.h"
 #include <arpa/inet.h>
 #include <errno.h>
@@ -154,6 +154,11 @@ static void servi(int s) {
     else if (!strncmp(v, "/api/file/", 10)) {
       char *b = corpo(s, r, n), k[40] = ""; if (!b) { no(s, "400 Bad Request"); return; } const char *h = testata(r, "X-Chiave"); if (h) snprintf(k, sizeof k, "%.*s", (int)strcspn(h, "\r"), h);
       Testo o = {0}; int e = file_servi(v + 10, b, k, dalla_tv(s), &o); char st[24]; snprintf(st, sizeof st, "%d Plancia", e); free(b);
+      if (o.rotto || !o.s) no(s, "500 Internal Server Error"); else rispondi(s, st, "application/json; charset=utf-8", o.s, o.n, 0, 0);
+      free(o.s);
+    }
+    else if (!strcmp(v, "/api/nuova")) {
+      char *b = corpo(s, r, n), k[40]; if (!b) { no(s, "400 Bad Request"); return; } preso(r, "X-Chiave", k, sizeof k); Testo o = {0}; int e = nuova_servi(b, dalla_tv(s) || file_chiave(k), &o); char st[24]; snprintf(st, sizeof st, "%d Plancia", e); free(b);
       if (o.rotto || !o.s) no(s, "500 Internal Server Error"); else rispondi(s, st, "application/json; charset=utf-8", o.s, o.n, 0, 0);
       free(o.s);
     }

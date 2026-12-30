@@ -49,6 +49,7 @@ void scambio_chiudi(void);
 /* prendi.c */
 int prendi_servi(const char *verbo, const char *corpo, const char *via, Testo *o); /* 0 = non è roba sua */
 void prendi_pulisci(const char *disco);
+int nuova_servi(const char *corpo, int padrone, Testo *o);                    /* c'è una Plancia più nuova? padrone: la TV, o chi ha il codice */
 const char *j_vuoti(const char *p); const char *j_salta(const char *p);      /* leggere un JSON già controllato da chi lo manda */
 const char *j_chiave(const char *o, const char *k); int j_testo(const char *o, const char *k, char *b, size_t m);
 char *scarica_testo(const char *u, size_t max, const char **e, int *stato, size_t *n); /* con uno zero in fondo */

@@ -21,7 +21,8 @@ pages)
   pag conti prova_conti_pagina "$W/q.html" & pag fermi prova_fermi_pagina "$W/q.html" "$W/q-tv.html" & pag crash prova_crash_pagina "$W/q.html" "$W/q-tv.html" & pag tv prova_tv "$W/v-tv.html" $E & wait
   pag scarica_pagina prova_scarica_pagina "$W/q.html" "$W/q-tv.html" $E & pag file_pagina prova_file_pagina "$W/q.html" "$W/q-tv.html" $E & pag grafica prova_grafica "$W/v.html" "$W/v-tv.html" $E & wait
   pag guarda_pagina prova_guarda_pagina "$W/q.html" "$W/q-tv.html" $E & pag scambio_pagina prova_scambio_pagina "$W/q.html" "$W/q-tv.html" $E & pag riavvia_pagina prova_riavvia_pagina "$W/v.html" "$W/v-tv.html" & wait
-  for t in conti fermi crash tv scarica_pagina file_pagina grafica guarda_pagina scambio_pagina riavvia_pagina; do esito $t; done ;;
+  pag vetrina_pagina prova_vetrina_pagina "$W/v.html" "$W/v-tv.html" & pag nuova_pagina prova_nuova_pagina "$W/v.html" "$W/v-tv.html" & wait
+  for t in conti fermi crash tv scarica_pagina file_pagina grafica guarda_pagina scambio_pagina riavvia_pagina vetrina_pagina nuova_pagina; do esito $t; done ;;
 *) echo "usage: ./test.sh module|pages"; exit 2 ;;
 esac
 exit $MALE

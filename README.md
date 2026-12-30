@@ -6,11 +6,11 @@ English and Italian. *[Leggimi in italiano](docs/LEGGIMI.it.md)*
 
 If Plancia is useful to you, a star helps other PS5 owners find it.
 
-![The app catalogue](docs/download.png)
+![The start page, with the games opened last](docs/status.png)
 
 ## What it does
 
-- **Status**: what is running, free space, what needs attention. On the TV, a QR code opens Plancia on your phone.
+- **Status**: the games and apps you opened last, with their own artwork, what is running and what needs attention. On the TV, a QR code opens Plancia on your phone.
 - **Space**: every game and app with its real size, and how much of it is add-ons. See what has been idle for months, select several titles to know how much they would free, and remove them one at a time, each after confirming.
 - **Files**: a file manager for internal storage and drives, with copy, move, rename and delete. Search by name through every subfolder, sort by type, and look at pictures and text files without downloading them. From a phone or computer you can also send and receive files; interrupted transfers resume.
 - **Download**: one list with the apps of the [ProsperoStore](https://prosperostore.net) community catalogue and the payloads offered by Payload Manager. You can also paste the link of a GitHub project or a file. Downloads queue up, resume after a power cut and are checked against the author's SHA-256 when there is one.
@@ -21,7 +21,9 @@ If Plancia is useful to you, a star helps other PS5 owners find it.
 | --- | --- |
 | ![How the space is used](docs/space.png) | ![The errors of the last 30 days](docs/diagnosis.png) |
 
-The pictures use invented games.
+![The app catalogue](docs/download.png)
+
+The pictures use invented games. The apps in the catalogue are real.
 
 ## Install
 
@@ -53,7 +55,11 @@ To install apps from the catalogue, and to remove games, [ShadowMountPlus](https
 
 ## What goes over the Internet
 
-Only what you ask for in Download: the catalogue, its icons, GitHub, and the files you choose. Sites see your IP address, as with any browser; downloads are identified as `Plancia/<version>`. There is no telemetry.
+What you ask for in Download: the catalogue, its icons, GitHub, and the files you choose.
+
+One thing happens by itself: when you open Plancia, once a day at most, it asks GitHub whether a new version of Plancia is out. You can turn this off in Status, under Console.
+
+Sites see your IP address, as with any browser; Plancia's own requests are identified as `Plancia/<version>`. There is no telemetry: nothing about you, your console or your games is sent.
 
 The comparison with the latest official version of your games is **off** in the released file. It needs a small server of your own: see [`servizio/`](servizio) and build with its address.
 

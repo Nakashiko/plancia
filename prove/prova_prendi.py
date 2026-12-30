@@ -23,6 +23,7 @@ class S(http.server.BaseHTTPRequestHandler):
             if v=='/repos/caio/prova/releases/latest' or v=='/repos/niente/qui/releases/latest': return s.dai(404,b'{}')
             if v=='/repos/caio/prova/releases?per_page=1': return s.dai(200,json.dumps([{'tag_name':'beta3','published_at':'2026-12-21T10:00:00Z','assets':assets(['piccolo.elf'])}]).encode())
             if v=='/repos/niente/qui/releases?per_page=1': return s.dai(200,b'[]')
+            if v=='/repos/Nakashiko/plancia/releases/latest': return s.dai(STATO.get('nu',200),json.dumps({'tag_name':STATO.get('nuv','v9.1'),'published_at':'2026-12-31T10:00:00Z','body':STATO.get('nun','- Prima \u00e8\n- Seconda'),'assets':[]}).encode())
             if v=='/repos/troppe/volte/releases/latest': return s.dai(403,b'{"message":"API rate limit exceeded"}')
             return s.dai(404,b'{}')
         if h=='github.com':
@@ -135,6 +136,23 @@ i=q.metti(C+'/f/piccolo.elf','prog.elf'); q.fine(i); q('togli',id='finiti'); ok(
 X=D/'plancia/scarichi.txt.n'; X.mkdir(); (X/'a').write_text('a'); n=len(LOG); r=q('accoda',url=C+'/f/piccolo.elf',nome='mai.elf'); time.sleep(.4); ok('se la coda non si salva, non dice di aver aggiunto: lo rifiuta e non scarica',r==(409,{'errore':'non_salvata'}) and q('coda')[1]['coda']==[] and len(LOG)==n and not (D/'downloads/mai.elf').exists(),(r,q('coda'),LOG))
 (X/'a').unlink(); X.rmdir(); STATO['lento']=.03; i=q.metti(C+'/f/grande.bin','salvo.bin'); prima=(D/'plancia/scarichi.txt').read_text('utf8'); X.mkdir(); (X/'a').write_text('a'); r=q('pausa',id=i); x=q.fine(i,stati=('pausa',)); a=q('coda')[1]['salvata']; intera=(D/'plancia/scarichi.txt').read_text('utf8')
 ok('se smette di salvarsi dopo, lo dice e quella di prima resta intera',a is False and x['stato']=='pausa' and i in intera and intera.count('\n')==1,(r,a,x,intera)); (X/'a').unlink(); X.rmdir(); a=q('coda')[1]['salvata']; l=(D/'plancia/scarichi.txt').read_text('utf8').split('\t'); ok('appena si può, si salva da sola',a is True and l[0]==i and l[1]=='3',(a,l)); STATO['lento']=0; q('togli',id=i)
+# è uscita una Plancia nuova? Una domanda al giorno, che si può spegnere
+def nuova(p,chiave='',**c):
+    h=http.client.HTTPConnection('127.0.0.1',p.porta,timeout=30); h.request('POST','/api/nuova',urllib.parse.urlencode(c),{'X-Plancia':'1','X-Chiave':chiave}); r=h.getresponse(); b=r.read(); h.close(); return r.status,json.loads(b)
+quante=lambda:sum('Nakashiko/plancia' in a[1] for a in LOG); NF=D/'plancia/nuova'; ok('finché nessuno apre la pagina, non chiede niente a GitHub',quante()==0 and not NF.exists(),LOG)
+l=[]; t=[threading.Thread(target=lambda:l.append(nuova(q))) for _ in range(4)]; [a.start() for a in t]; [a.join() for a in t]; ok('versione, giorno e novità; quattro pagine insieme fanno una domanda sola',l==[(200,{'controlla':True,'ver':'v9.1','data':'2026-12-31','note':'- Prima è\n- Seconda'})]*4 and quante()==1,(l,quante()))
+q.chiudi(); q=P(); r=nuova(q); ok('riavviata: se lo ricorda e non richiede',r==l[0] and quante()==1,(r,quante()))
+def ieri(g=1):
+    a,b=NF.read_text('utf8').split('\n',1); c=a.split('\t'); c[1]=str(int(time.time()-g*86400-5)); q.chiudi(); NF.write_text('\t'.join(c)+'\n'+b,'utf8'); return P()
+q=ieri(); STATO.update(nuv='v9.2',nun='- '+'parola è '*6000); r=nuova(q); ok('il giorno dopo richiede; novità lunghissime non fanno danni',r[0]==200 and r[1]['ver']=='v9.2' and len(r[1]['note'].encode())<8000 and quante()==2,(r[0],r[1].get('ver'),quante()))
+q=ieri(); STATO['nu']=403; r=nuova(q); r=nuova(q); ok('GitHub rifiuta: tiene quello che sapeva e per oggi non insiste',r[1]['ver']=='v9.2' and quante()==3,(r[1]['ver'],quante())); STATO['nu']=200
+q=ieri(); STATO['nuv']='v9<b>'; r=nuova(q); ok('una versione scritta male si ignora',r[1]['ver']=='v9.2' and quante()==4,r[1]['ver']); STATO.update(nuv='v9.3',nun='- Ok')
+q=ieri(-3); r=nuova(q); ok('se l\'orologio era avanti non resta bloccato',r[1]['ver']=='v9.3' and quante()==5,(r,quante()))
+r=nuova(q,controlla='no'); q=ieri(); s=nuova(q); ok('spento: resta spento anche dopo un riavvio, e non chiede più',r[1]['controlla'] is False and s[1]['controlla'] is False and quante()==5,(r,s,quante()))
+r=nuova(q,controlla='si'); ok('riacceso: chiede subito',r[1]['controlla'] is True and quante()==6,(r,quante())); r=nuova(q,controlla='boh'); ok('una scelta senza senso si rifiuta',r[0]==400,r)
+X2=D/'plancia/nuova.n'; X2.mkdir(); (X2/'a').write_text('a'); r=nuova(q,controlla='no'); s=nuova(q); ok('se la scelta non si salva, lo dice e non cambia',r==(409,{'errore':'non_salvata'}) and s[1]['controlla'] is True,(r,s)); q=ieri(); nuova(q); ok('se non può ricordarsi di aver chiesto, non chiede',quante()==6,quante()); (X2/'a').unlink(); X2.rmdir()
+q.chiudi(); NF.write_bytes(b'\xff\x00rotto\t\t\t'); q=P(); r=nuova(q); ok('una nota rovinata non fa danni',r[1]['ver']=='v9.3',r); q.chiudi(); q=P(9341,'--lontano','1'); r=nuova(q),nuova(q,controlla='no'); ok('da fuori senza codice si legge ma non si cambia',r[0][0]==200 and r[1]==(401,{'errore':'chiave'}),r); q.chiudi()
+n=quante(); NF.unlink(); q=P(9345,'--devia','127.0.0.1:1'); r=nuova(q),nuova(q); ok('senza Internet: nessun errore, nessuna versione',[a[1]['ver'] for a in r]==['',''] and NF.read_text('utf8').split('\t')[1]=='0',(r,NF.read_text('utf8'))); r=q.chiudi(); ok('memoria pulita, dopo le versioni nuove',r[0],r[1]); q=P()
 r=q('catalogo'); ok('il catalogo è quello di Payload Manager',r==(200,CAT),r)
 PM.clear(); r=q('installa',prog='alfa',da='https://cat.esempio.it/p.json?a=1&mode=x'); u=urllib.parse.urlparse(PM[0][1]); ok('installa: lo chiede a Payload Manager, con il suo permesso e senza toccare altro',r[1]['ok'] and PM[0][0]=='POST' and PM[0][2]=='1' and urllib.parse.parse_qs(u.query)=={'mode':['replace'],'id':['alfa'],'source_url':['https://cat.esempio.it/p.json?a=1&mode=x']},(r,PM))
 r=[q('installa',prog=a,da='https://cat.esempio.it/p.json')[1] for a in('pldmgr','a&b','../x','rotto')]; ok('installa: non aggiorna Payload Manager da sotto i piedi, e riporta i suoi rifiuti',r==[{'errore':'pm_da_solo'},{'errore':'percorso'},{'errore':'percorso'},{'ok':False,'message':'Download failed'}],r)

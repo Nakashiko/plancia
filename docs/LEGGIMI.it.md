@@ -6,7 +6,7 @@ Se Plancia ti è utile, una stella aiuta altri a trovarla.
 
 ## Cosa fa
 
-- **Stato**: cosa è in funzione, lo spazio libero, cosa richiede attenzione. Sulla TV un codice QR apre Plancia sul telefono.
+- **Stato**: gli ultimi giochi e app che hai aperto, con le loro immagini, cosa è in funzione e cosa richiede attenzione. Sulla TV un codice QR apre Plancia sul telefono.
 - **Spazio**: ogni gioco e app con il peso vero, aggiornamenti e contenuti aggiuntivi compresi. Vedi cosa è fermo da mesi, scegli più titoli per sapere quanto libererebbero e li rimuovi uno alla volta, ognuno dopo averlo confermato.
 - **File**: copia, sposta, rinomina ed elimina su memoria interna e dischi. Cerchi per nome in tutte le sottocartelle, ordini per tipo e guardi immagini e testi senza scaricarli. Da telefono e computer puoi anche inviare e ricevere file, con ripresa se la rete cade.
 - **Scarica**: un elenco solo con le app del catalogo pubblico di [ProsperoStore](https://prosperostore.net) e i programmi di Payload Manager. Puoi anche incollare il link di un progetto GitHub o di un file.
@@ -37,4 +37,6 @@ All'avvio si apre sulla TV. Dagli altri dispositivi vai su `http://<indirizzo de
 - **Non è un negozio di giochi.** Non elenca né installa giochi commerciali e non installa file PKG.
 - Le app del catalogo sono fatte da altri. Plancia controlla la firma del catalogo e l'impronta di ogni file: prova che il file è quello elencato, non che sia sicuro.
 
-Su Internet va solo per quello che chiedi da Scarica. Il confronto con l'ultima versione ufficiale dei giochi è **spento** nel file pubblicato: serve un piccolo server proprio, vedi [`servizio/`](../servizio).
+Su Internet va per quello che chiedi da Scarica. Una sola cosa succede da sé: quando apri Plancia, al massimo una volta al giorno, chiede a GitHub se ne è uscita una nuova. Lo spegni da Stato, alla voce Console. I siti vedono il tuo indirizzo IP, come con qualsiasi browser. Non c'è telemetria: di te, della console e dei giochi non parte niente.
+
+Il confronto con l'ultima versione ufficiale dei giochi è **spento** nel file pubblicato: serve un piccolo server proprio, vedi [`servizio/`](../servizio).

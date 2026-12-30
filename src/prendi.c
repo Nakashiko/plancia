@@ -130,7 +130,8 @@ static void *facchino(void *x) {
 }
 static int al_lavoro(void) { if (!VIVO && !SMETTO) { pthread_attr_t t; pthread_attr_init(&t); pthread_attr_setstacksize(&t, 1 << 20); VIVO = !pthread_create(&FACCHINO, &t, facchino, NULL); pthread_attr_destroy(&t); } pthread_cond_signal(&SVEGLIA); return VIVO; } /* con Q preso */
 void prendi_avvia(void) { pthread_mutex_lock(&Q); carica(); for (int i = 0; i < NC; i++) if (C[i]->stato == ASPETTA) { al_lavoro(); break; } pthread_mutex_unlock(&Q); }
-void prendi_chiudi(void) { pthread_mutex_lock(&Q); SMETTO = FERMO = 1; int v = VIVO; pthread_cond_signal(&SVEGLIA); pthread_mutex_unlock(&Q); if (v) pthread_join(FACCHINO, NULL); pthread_mutex_lock(&Q); while (NC) free(C[--NC]); VIVO = 0; pthread_mutex_unlock(&Q); pthread_mutex_lock(&G); pthread_mutex_unlock(&G); negozio_fine(); rete_fine(); }
+static pthread_mutex_t NU = PTHREAD_MUTEX_INITIALIZER;
+void prendi_chiudi(void) { pthread_mutex_lock(&Q); SMETTO = FERMO = 1; int v = VIVO; pthread_cond_signal(&SVEGLIA); pthread_mutex_unlock(&Q); if (v) pthread_join(FACCHINO, NULL); pthread_mutex_lock(&Q); while (NC) free(C[--NC]); VIVO = 0; pthread_mutex_unlock(&Q); pthread_mutex_lock(&G); pthread_mutex_unlock(&G); pthread_mutex_lock(&NU); pthread_mutex_unlock(&NU); negozio_fine(); rete_fine(); }
 /* pezzi rimasti di uno scaricamento che non è più in coda; su un disco che gira tra più console si lasciano una settimana */
 typedef struct { size_t l; } Pulizia;
 static const char *orfano(const char *p, const struct stat *s, int dove, void *x) { (void)x; if (dove) return NULL; const char *n = strrchr(p, '/') + 1; for (int i = 0; i < NC; i++) if (!strcmp(C[i]->id, n)) return NULL; if (time(NULL) - s->st_mtime > 7 * 86400) unlink(p); return NULL; }
@@ -182,6 +183,46 @@ static int guarda(const char *u, Testo *o) {
   }
   Risposta r; Rete *x = rete_apri(u, 0, NULL, &SMETTO, &r, &e); if (!x) return dice(o, 409, e); rete_chiudi(x); if (r.pagina) return dice(o, 409, "pagina");
   char p[256]; nome_pulito(p, sizeof p, r.nome); t_f(o, "{\"tipo\":\"file\",\"n\":"); t_js(o, p); t_f(o, ",\"b\":%lld,\"sito\":", (long long)r.tutto); t_js(o, r.sito); t_f(o, ",\"riprende\":%s}", r.segno[0] ? "true" : "false"); return 200;
+}
+/* --- è uscita una Plancia nuova? Lo si chiede a GitHub quando si apre la pagina, al massimo una volta al giorno. Si può spegnere.
+   In /data/plancia/nuova: spento o no, l'ultima domanda, versione e giorno; poi le novità scritte da chi pubblica --- */
+#define MIA "https://api.github.com/repos/Nakashiko/plancia/releases/latest"
+#define NUOVA "/data/plancia/nuova"
+#define GIORNO 86400
+static struct { int letta, spenta; int64_t quando, riprova; char ver[40], data[12], note[8000]; } U;
+static int ver_ok(const char *v) { return *v && strspn(v, "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ.-_") == strlen(v); }
+static int salva_nuova(void) { /* intera o niente. 1 = fatto */
+  char a[LUNGO], b[LUNGO + 8], t[8200]; if (!mia_cartella() || !percorso(a, sizeof a, NUOVA)) return 0;
+  int n = snprintf(t, sizeof t, "%d\t%lld\t%s\t%s\n%s", U.spenta, (long long)U.quando, U.ver, U.data, U.note); snprintf(b, sizeof b, "%s.n", a); if (n <= 0 || n >= (int)sizeof t) return 0;
+  int f = open(b, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, 0666), ok = f >= 0 && write(f, t, (size_t)n) == n; if (ok && fsync(f)) ok = 0;
+  if (f >= 0 && close(f)) ok = 0;
+  if (ok && muovi(b, a)) ok = 0;
+  if (!ok) unlink(b);
+  return ok;
+}
+static void leggi_nuova(void) {
+  size_t n; char *b = (char *)leggi_file(NUOVA, 16 << 10, &n), x[8200], *r[4], *p = x; U.letta = 1; if (!b) return;
+  snprintf(x, sizeof x, "%.*s", (int)(n < sizeof x ? n : sizeof x - 1), b); free(b); char *note = strchr(x, '\n'); if (!note) return; *note++ = 0;
+  for (int i = 0; i < 4; i++) { r[i] = p; if (i < 3) { if (!(p = strchr(p, '\t'))) return; *p++ = 0; } }
+  U.spenta = r[0][0] == '1'; U.quando = strtoll(r[1], NULL, 10); if (!ver_ok(r[2]) || strlen(r[2]) >= sizeof U.ver) return;
+  snprintf(U.ver, sizeof U.ver, "%s", r[2]); snprintf(U.data, sizeof U.data, "%.10s", r[3]); snprintf(U.note, sizeof U.note, "%s", note);
+}
+static void chiedi_nuova(int64_t ora) {
+  int64_t era = U.quando; U.quando = ora; U.riprova = ora + 3600; if (!salva_nuova()) { U.quando = era; return; } /* se non lo può ricordare non chiede: lo rifarebbe a ogni avvio */
+  const char *e; int st = 0; char v[40], *b = scarica_testo(MIA, 1 << 20, &e, &st, NULL); const char *j = b ? j_vuoti(b) : "";
+  if (*j == '{' && j_testo(j, "tag_name", v, sizeof v) && ver_ok(v)) { memcpy(U.ver, v, sizeof v); j_testo(j, "published_at", U.data, sizeof U.data); U.data[10] = 0; if (strspn(U.data, "0123456789-") != 10) U.data[0] = 0; j_testo(j, "body", U.note, sizeof U.note); }
+  else if (!b && !st) U.quando = era; /* non ha risposto nessuno: si riprova tra un'ora */
+  free(b); salva_nuova();
+}
+int nuova_servi(const char *corpo, int padrone, Testo *o) {
+  char x[4]; int c = campo(corpo, "controlla", x, sizeof x), si = !strcmp(x, "si"), h = 200; if (c && (c < 0 || (!si && strcmp(x, "no")))) return dice(o, 400, "percorso"); if (c && !padrone) return dice(o, 401, "chiave");
+  pthread_mutex_lock(&NU); if (!U.letta) leggi_nuova(); int64_t ora = (int64_t)time(NULL), fa = ora - U.quando, tra = U.riprova - ora;
+  if (c && U.spenta == si) { U.spenta = !si; if (!salva_nuova()) { U.spenta = si; h = dice(o, 409, "non_salvata"); } }
+  if (h == 200) { /* l'orologio può tornare indietro: un'ora futura non conta */
+    if (!U.spenta && !SMETTO && (fa >= GIORNO || fa < 0) && (tra <= 0 || tra > 3600)) chiedi_nuova(ora);
+    t_f(o, "{\"controlla\":%s,\"ver\":", U.spenta ? "false" : "true"); t_js(o, U.ver); t_f(o, ",\"data\":"); t_js(o, U.data); t_f(o, ",\"note\":"); t_js(o, U.note); t_f(o, "}");
+  }
+  pthread_mutex_unlock(&NU); return h;
 }
 /* --- Payload Manager --- */
 static int pm(const char *verbo, const char *via, Testo *o, int secondi) { /* la sua risposta così com'è, se è JSON */

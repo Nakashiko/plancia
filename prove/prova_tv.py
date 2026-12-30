@@ -39,7 +39,7 @@ with sync_playwright() as p:
     def scatta(n):
         if foto: g.screenshot(path=str(foto/f'tv-{n}.png'))
     s=S(); ok('si apre con una voce già scelta e i tasti scritti in basso',s['s'] and s['vis'] and s['t']=='Close' and g.is_visible('#ft') and g.is_visible('.lr >> nth=0'),s); scatta('1stato')
-    r=Q("()=>{const n=$$('.indice>*').map(e=>e.getBoundingClientRect()),q=document.createRange();q.selectNodeContents($('.logo'));const l=q.getBoundingClientRect(),f=$('.lingue').getBoundingClientRect(),a=$('#ft').getBoundingClientRect(),b=$('#pf').getBoundingClientRect();return[l.right<n[0].left,n.every((x,i)=>!i||n[i-1].right<=x.left+1),n[n.length-1].right<f.left,a.right<=b.left,b.right<=innerWidth]}"); ok('nome, schede, bandiere e barra in basso non si toccano',all(r),r)
+    r=Q("()=>{const n=$$('.indice>*').map(e=>e.getBoundingClientRect()),q=document.createRange();q.selectNodeContents($('.logo'));const l=q.getBoundingClientRect(),f=$('.stella').getBoundingClientRect(),a=$('#ft').getBoundingClientRect(),b=$('#pf').getBoundingClientRect();return[l.right<n[0].left,n.every((x,i)=>!i||n[i-1].right<=x.left+1),n[n.length-1].right<f.left,a.right<=b.left,b.right<=innerWidth]}"); ok('nome, schede, bandiere e barra in basso non si toccano',all(r),r)
     f=Q("()=>[...document.fonts].filter(f=>f.status=='loaded').map(f=>f.family+f.weight)"); ok('un carattere solo, in due pesi fissi',sorted(f)==['Mona400','Mona600'],f)
     for n,v in enumerate(('spazio','file','scarica','versioni','diagnosi')):
         premi('F6',.25); s=S(); ok(f'R1 apre {v}: niente esce dallo schermo, e il cerchio torna indietro',s['v']==v and s['over']<=0 and s['t']=='Back' and (v=='scarica' or s['s'] and s['vis']),s); scatta(f'{n+2}{v}')
@@ -72,7 +72,7 @@ with sync_playwright() as p:
     # quadrato: più titoli insieme
     premi('F2'); premi('ArrowDown'); premi('F2'); z=Q("()=>[SCELTI.size,$$('#spazio .voce[aria-pressed=true]').length,$('#somma p').textContent]"); ok('quadrato sceglie più titoli, e il totale si vede',z[:2]==[2,2] and '2 selected' in z[2] and g.is_visible('#uno'),z); scatta('10scelti'); cerchio(); ok('il cerchio toglie la scelta, senza uscire',Q("()=>SCELTI.size")==0 and S()['v']=='spazio',S())
     # ogni schermata: in giù fino in fondo e di nuovo in cima, senza mai perdere di vista la voce accesa
-    for v in('versioni','spazio','diagnosi','stato'):
+    for v in('versioni','spazio','diagnosi'):
         apri(v); Q("()=>{const v=qualeV();SC[v]=VO[v][0].k;disegna(v);casaV();evidenzia()}"); k=Q("()=>VO[qualeV()].map(x=>x.k)"); visti=[S()['i']]; cieche=[]
         for _ in range(len(k)+3):
             if visti[-1]==k[-1]: break
@@ -81,6 +81,19 @@ with sync_playwright() as p:
         ok(f'{v}: la freccia giù passa tutte le {len(k)} voci, sempre in vista',visti==k and not cieche,(visti[-3:],k[-3:],cieche[:2])); m=0
         while S()['i'] and m<len(k)+6: premi('ArrowUp',.03); m+=1
         s=S(); ok(f'{v}: e la freccia su torna in cima, fino al menu',s['s'] and s['vis'] and not s['i'],s)
+    # stato: le copertine in fila, poi un gruppo per colonna. Tante cose da fare e tanti programmi, così le colonne non ci stanno e devono scorrere
+    apri('stato'); Q("()=>{const f=daFare;daFare=()=>{f();for(let i=0;i<9;i++)compiti.push({k:'x'+i,t:'Prova '+i,p:'',b:'Ok',fai(){}})};stato();SC.stato=VO.stato[0].k;disegna('stato');casaV();evidenzia()}"); fila,col=Q("()=>[[...$$('#stato .cop')].map(e=>e.dataset.i),[...$$('#stato .tregr>div')].map(c=>[...c.querySelectorAll('.voce')].map(e=>e.dataset.i))]"); visti=[]; cieche=[]
+    def segna():
+        s=S(); visti.append(s['i']); s['vis'] or cieche.append(s)
+    segna()
+    for _ in fila[1:]: premi('ArrowRight',.03); segna()
+    premi('ArrowDown',.03)
+    for i,c in enumerate(col):
+        segna()
+        for _ in c[1:]: premi('ArrowDown',.03); segna()
+        for _ in c[1:]: premi('ArrowUp',.03)
+        if i<len(col)-1: premi('ArrowRight',.03)
+    k=Q("()=>VO.stato.map(x=>x.k)"); ok(f'stato: con le frecce si passano tutte le {len(k)} voci, sempre in vista',len(fila)>2 and len(col)==3 and len(col[0])>8 and visti==k and not cieche,(visti,k,cieche[:2])); premi('ArrowUp',.03); u=S()['i']; premi('ArrowUp',.03); s=S(); ok('stato: e la freccia su torna alle copertine, poi al menu',u==fila[-1] and s['s'] and s['vis'] and not s['i'],(u,s)); Q("()=>{stato()}")
     # quello che non sta nello schermo si raggiunge: freccia a destra, poi giù
     corti=[]; quanti=0; FONDO="()=>{const d=$(`#${qualeV()} .det`);return d.scrollTop+d.clientHeight>=d.scrollHeight-6}"
     for v in('stato','versioni','diagnosi'):
