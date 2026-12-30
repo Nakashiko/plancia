@@ -104,7 +104,8 @@ S=R/'spazio_ps5'; scrivi(D/'conto/peso.bin',caso); (D/'conto/qui').mkdir(); post
 ok('disco interno: vale il conto della PS5, non quello del disco',prima['/data']==(300*10**9,900*10**9) and P['/data']==P['/user']==(63*10**9,848*10**9),(prima,P)); ok('un disco esterno resta col suo conto',P['/mnt/usb0']==prima['/mnt/usb0'],P)
 S.write_text('510000000 848000000000'); r=q('copia',via='/data/conto/peso.bin',a='/data/conto/qui')[0]; z=q.fine(); ok('se per la PS5 non ci sta, non copia',r==202 and z['fase']==6 and z['errore']=='spazio' and not (D/'conto/qui/peso.bin').exists(),z)
 S.write_text('63000000000 848000000000'); r=q('copia',via='/data/conto/peso.bin',a='/data/conto/qui')[0]; z=q.fine(); time.sleep(.6); j=q.http('GET','/api/console')[1]; ok('se ci sta copia, e la pagina riceve lo stesso conto',r==202 and z['fase']==5 and (j['libero'],j['totale'],j.get('conto'))==(63*10**9,848*10**9,1),(z,j['libero'],j['totale'],j.get('conto')))
-r=q('elimina',via='/data/conto/qui/peso.bin'); r=q('elimina',via='/data/conto/qui/peso.bin',codice=r[1]['codice']); z=q.fine(); ok('quanto si è liberato lo misura sul disco',r[0]==202 and z['tipo']=='e' and z['fase']==5 and z['liberati']>=2_500_000,(r,z))
+# su un disco solo suo: su quello vero scrivono anche le altre prove, e il conto balla
+monta(D/'misura',20); scrivi(D/'misura/peso.bin',caso); r=q('elimina',via='/data/misura/peso.bin'); r=q('elimina',via='/data/misura/peso.bin',codice=r[1]['codice']); z=q.fine(); ok('quanto si è liberato lo misura sul disco',r[0]==202 and z['tipo']=='e' and z['fase']==5 and 3_000_000<=z['liberati']<3_100_000,(r,z))
 r=[]
 for x in('9 5','0 0','-1 5','boh',''): S.write_text(x); r.append(posti()==prima)
 S.unlink(); r.append(posti()==prima); ok('risposta assurda o assente: torna al conto del disco',all(r),r)
