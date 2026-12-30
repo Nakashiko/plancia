@@ -27,7 +27,7 @@ ROSSA=icona()
 with sync_playwright() as p:
     b=p.chromium.launch(channel=os.environ.get('PLANCIA_BROWSER','msedge'),headless=True); x=b.new_context(viewport={'width':1540,'height':700},locale='it-IT',reduced_motion='reduce'); g=x.new_page(); err=[]; g.on('pageerror',lambda e:err.append(str(e))); g.route('**/*',rete)
     # console lenta a rispondere: quando i dati arrivano, la prima voce si accende lo stesso
-    g.goto('http://127.0.0.1:9190/'); g.wait_for_function('()=>D!=VUOTA',timeout=20000); time.sleep(.9); k=g.evaluate("()=>[$('.scelto')?.matches('#stato .voce.sel'),document.activeElement.matches('.scelto'),$('#tx')?.textContent]"); ok('se la console risponde tardi la prima voce si accende lo stesso',k[:2]==[True,True] and k[2],k); PIGRA[0]=0
+    g.goto('http://127.0.0.1:9190/'); g.wait_for_function('()=>D!=VUOTA',timeout=20000); time.sleep(.9); k=g.evaluate("()=>[$('.scelto')?.matches('#stato .voce.sel'),document.activeElement.matches('.scelto'),$('#tx')?.textContent||'',primoV('stato')?.textContent||'']"); ok('se la console risponde tardi la prima voce si accende lo stesso, e in basso c\'è il suo comando',k[:2]==[True,True] and k[2]==k[3],k); PIGRA[0]=0
     g.goto('about:blank'); g.goto('http://127.0.0.1:9190/'); g.mouse.move(770,350)
     # la prima apertura può essere lenta: si aspetta che i dati siano arrivati, poi si guarda se la voce è scelta
     g.wait_for_function('()=>D!=VUOTA',timeout=20000); time.sleep(1.2); Q=lambda s,*a:g.evaluate(s,*a)
