@@ -2,7 +2,7 @@
 uso: prova_tv.py <pagina-tv.html> <risposta di /api/console in un file json> [cartella per le foto]"""
 import json,os,pathlib,re,sys,time
 sys.path.insert(0,str(pathlib.Path(__file__).parent)); from file_finti import Finti
-FILE=Finti()
+FILE=Finti(); PIGRA=[1.5]   # secondi di ritardo della console finta
 from playwright.sync_api import sync_playwright
 pag=pathlib.Path(sys.argv[1]).read_text('utf8'); dati=pathlib.Path(sys.argv[2]).read_text('utf8'); foto=pathlib.Path(sys.argv[3]) if len(sys.argv)>3 else None; esiti=[]; chiesti=[]; fasi=[]; finta={}
 dj=json.loads(dati); dj['sm']=True; [t.setdefault('modo','c' if t.get('hb') else 'p') for t in dj['titoli']]; [t.update(icona=1) for t in dj['titoli']]; any(t['uri'] and re.fullmatch(r'\d+(\.\d+){2}',t['ver']) for t in dj['titoli']) or dj['titoli'][0].update(uri='https://x.it/a.json',ver='1.000.000'); dati=json.dumps(dj)
@@ -15,7 +15,7 @@ def rete(r):
         if u.endswith('rimozione'): fasi.append(1); r.fulfill(body=json.dumps({'id':finta['id'],'fase':2 if len(fasi)<2 else 5,'errore':'','liberati':123456789}),content_type='application/json')
         elif n==5: finta['id']=u.rsplit('/',1)[1]; r.fulfill(body=json.dumps({'id':finta['id'],'cartella':True,'salvataggi':0,'codice':'123456'}),content_type='application/json')
         else: r.fulfill(status=202,body='{}',content_type='application/json')
-    elif u.endswith('/api/console'): r.fulfill(body=dati,content_type='application/json')
+    elif u.endswith('/api/console'): time.sleep(PIGRA[0]); r.fulfill(body=dati,content_type='application/json')
     elif u.rstrip('/').endswith(':9190') or u.endswith(':9190/'): r.fulfill(body=pag,content_type='text/html; charset=utf-8')
     elif any(k in u for k in('/icona/','/mini/','/velo/')): r.fulfill(body=ROSSA,content_type='image/png')
     else: r.fulfill(status=404,body='')
@@ -26,7 +26,11 @@ def icona():
 ROSSA=icona()
 with sync_playwright() as p:
     b=p.chromium.launch(channel=os.environ.get('PLANCIA_BROWSER','msedge'),headless=True); x=b.new_context(viewport={'width':1540,'height':700},locale='it-IT',reduced_motion='reduce'); g=x.new_page(); err=[]; g.on('pageerror',lambda e:err.append(str(e))); g.route('**/*',rete)
-    g.goto('about:blank'); g.goto('http://127.0.0.1:9190/'); g.mouse.move(770,350); time.sleep(1.2); Q=lambda s,*a:g.evaluate(s,*a)
+    # console lenta a rispondere: quando i dati arrivano, la prima voce si accende lo stesso
+    g.goto('http://127.0.0.1:9190/'); g.wait_for_function('()=>D!=VUOTA',timeout=20000); time.sleep(.9); k=g.evaluate("()=>[$('.scelto')?.matches('#stato .voce.sel'),document.activeElement.matches('.scelto'),$('#tx')?.textContent]"); ok('se la console risponde tardi la prima voce si accende lo stesso',k[:2]==[True,True] and k[2],k); PIGRA[0]=0
+    g.goto('about:blank'); g.goto('http://127.0.0.1:9190/'); g.mouse.move(770,350)
+    # la prima apertura può essere lenta: si aspetta che i dati siano arrivati, poi si guarda se la voce è scelta
+    g.wait_for_function('()=>D!=VUOTA',timeout=20000); time.sleep(1.2); Q=lambda s,*a:g.evaluate(s,*a)
     # vis: la voce accesa si vede davvero, dentro lo schermo e dentro il riquadro che scorre
     S=lambda:Q("""()=>{const e=$('.scelto'),b=e&&e.getBoundingClientRect(),r=e&&(e.closest('.voci,.det,.fpiano,.flato')||H).getBoundingClientRect();return{v:location.hash.slice(1),s:e&&(e.id||e.getAttribute('aria-label')||e.textContent).trim().slice(0,40),i:e?.dataset.i,vis:!!b&&b.top>=Math.max(0,r.top)-4&&b.bottom<=Math.min(innerHeight,r.bottom)+4,t:$('#ti')?.textContent||'',x:$('#tx')?.textContent||'',over:Math.max(H.scrollWidth-innerWidth,H.scrollHeight-innerHeight)}}""")
     def premi(k,a=.09): g.keyboard.press(k); time.sleep(a)

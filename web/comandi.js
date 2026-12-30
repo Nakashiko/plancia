@@ -45,7 +45,8 @@ addEventListener('click',e=>{if(!e.isTrusted)return;if(frecce){e.preventDefault(
 addEventListener('mousemove',e=>{if(px===null){px=e.clientX;py=e.clientY;return}if(Math.hypot(e.clientX-px,e.clientY-py)<6)return;px=e.clientX;py=e.clientY;if(frecce){frecce=false;if(muta)smetti();H.classList.remove('pad');segna()}},true);
 const qui=()=>history.replaceState(null,'','#'+qualeV());
 addEventListener('popstate',()=>{guardia=0;if(torna){torna=0;qui();return veglia()}indietro();qui();if(frecce)scegli();veglia()});
-setInterval(()=>{if(frecce&&document.activeElement==document.body)scegli()},400)}
+/* un ridisegno può togliere il fuoco o l'evidenza: tornano da soli */
+setInterval(()=>{if(frecce&&(document.activeElement==document.body||!$('.scelto')))scegli()},400)}
 addEventListener('resize',misura);document.fonts.ready.then(misura);
 /* lingua: traduce i testi fissi e ridisegna quelli che cambiano, senza perdere la scelta fatta */
 const nodi=[];(function giro(n){for(const x of n.childNodes)if(x.nodeType==3){const t=x.data.trim();if(FISSI[t])nodi.push([x,x.data,x.data.replace(t,FISSI[t])])}else if(!/SCRIPT|STYLE/.test(x.tagName)){const t=x.getAttribute?.('aria-label');if(FISSI[t])nodi.push([x,t,FISSI[t]]);giro(x)}})(document.body);
