@@ -112,6 +112,11 @@ with sync_playwright() as p:
         try: letti.append(leggi_qr(g.locator('#qr').screenshot())==f'http://{ip}:9190/')
         except AssertionError as e: letti.append(str(e))
     ok('TV: e anche con altri indirizzi',letti==[True]*3,letti); S.d=dati(indirizzo=''); g.evaluate("()=>carica()"); ok('TV: senza indirizzo niente QR',g.evaluate("()=>!VO.stato.some(x=>x.k=='telefono')&&!$('#qr')")); x.close()
+    # lo spazio riservato: conta nel peso, ha la sua riga e non viene promesso come liberato
+    S.d=dati(); S.d['titoli'].append(T(77,'Con riserva',19_000,fa(1),60,'c',hb=1,ris=18_800*10**6)); x,g=pagina(b,p1,viewport={'width':1366,'height':800}); g.click('[data-l=it]'); g.evaluate("()=>vai('spazio')"); g.evaluate("()=>scegliV('spazio','PPSA00077')"); g.wait_for_timeout(200); scatta(g,'riserva')
+    v=g.evaluate("()=>{const d=$('#spazio .det');return[d.querySelector('dl').innerText.replace(/\\s+/g,' '),/tiene da parte/.test(d.innerText),/stesso pacchetto/.test(d.innerText)]}"); ok('riservati: la riga c\'è, le parti tornano ed è spiegata',v[0].startswith('Occupa 19 GB App 0,2 GB Riservati 18,8 GB') and v[1:]==[True,False],v)
+    g.click('#spazio .det .male'); g.wait_for_selector('#dmc,[data-d="1"]'); v=g.evaluate("()=>$('#dmp').innerText"); scatta(g,'riserva-domanda'); ok('riservati: la domanda promette solo i file dell\'app','file: 0,2 GB' in v and '18,8 GB riservati' in v and 'possono restare' in v,v); g.click('[data-d="0"]')
+    g.click('#piu'); g.evaluate("()=>prendiV('PPSA00077')"); v=g.evaluate("()=>$('#somma p').textContent"); ok('riservati: il conto dice «almeno»','almeno 0,2 GB' in v and 'ad almeno 100,2 GB' in v,v); x.close()
     # la stella su GitHub: in ogni schermata, si apre solo se la si tocca; sulla TV un codice, altrove la pagina
     R='https://github.com/Nakashiko/plancia'; PP='https://paypal.me/nakashiko'; S.d=dati(); x,g=pagina(b,p2,viewport={'width':1540,'height':700}); g.evaluate("()=>vai('stato','','',true)"); g.wait_for_timeout(200); chiusa=g.evaluate("()=>$('#velina').hidden"); viste=[]
     for v in('stato','spazio','file','scarica','versioni','diagnosi'):

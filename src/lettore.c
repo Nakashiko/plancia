@@ -316,7 +316,7 @@ void leggi_programmi(Console *c) {
 }
 void misura_titolo(Console *c, int i, volatile int *basta) {
   static const char *const DOVE[] = {"/user/app/%s", "/user/patch/%s", "/user/addcont/%s", "/mnt/ext%d/user/app/%s", "/mnt/ext%d/user/patch/%s", "/mnt/ext%d/user/addcont/%s"};
-  Titolo *t = &c->t[i]; char p[256], v[1024]; struct stat s; int64_t in = 0, es = 0, b[2][3] = {{0}}; int parz = 0, q = 0;
+  Titolo *t = &c->t[i]; char p[256], v[1024]; struct stat s; int64_t in = 0, es = 0, ris = 0, b[2][3] = {{0}}; int parz = 0, q = 0;
   for (int k = 0; k < 9; k++) {
     if (k < 3) snprintf(p, sizeof p, DOVE[k], t->id); else snprintf(p, sizeof p, DOVE[3 + (k - 3) % 3], (k - 3) / 3, t->id);
     if (via(v, sizeof v, p) && !stat(v, &s)) pesa(v, 0, 0, &b[k > 2][k % 3], &parz, &q, basta);
@@ -326,7 +326,8 @@ void misura_titolo(Console *c, int i, volatile int *basta) {
     int doppio = 0; for (int k = 0; k < i; k++) doppio |= c->t[k].hb && !strcmp(c->t[k].pezzi[0], t->pezzi[0]);
     if (!doppio) { if (via(v, sizeof v, t->pezzi[0])) pesa(v, 0, 0, t->suEsterno ? &es : &in, &parz, &q, basta); else parz = 1; }
   }
-  t->interni = in; t->esterni = es; t->parziale = parz; t->misurato = 1;
+  snprintf(p, sizeof p, "/user/download/%s", t->id); if (via(v, sizeof v, p) && !stat(v, &s)) pesa(v, 0, 0, &ris, &parz, &q, basta);
+  in += ris; t->ris = ris; t->interni = in; t->esterni = es; t->parziale = parz; t->misurato = 1;
 }
 int64_t NATO;
 void console_json(const Console *c, Testo *t) {
@@ -336,6 +337,7 @@ void console_json(const Console *c, Testo *t) {
     if (g->misurato) t_f(t, ",\"interni\":%lld,\"esterni\":%lld", (long long)g->interni, (long long)g->esterni);
     if (g->misurato && (g->agg[0] || g->agg[1])) t_f(t, ",\"agg\":[%lld,%lld]", (long long)g->agg[0], (long long)g->agg[1]);
     if (g->misurato && (g->dlc[0] || g->dlc[1])) t_f(t, ",\"dlc\":[%lld,%lld]", (long long)g->dlc[0], (long long)g->dlc[1]);
+    if (g->misurato && g->ris) t_f(t, ",\"ris\":%lld", (long long)g->ris);
     if (g->prima[0]) t_f(t, ",\"prima\":\"%s\",\"dal\":%lld,\"al\":%lld", g->prima, (long long)g->dal, (long long)g->al);
     if (g->secondi >= 0) t_f(t, ",\"secondi\":%lld", (long long)g->secondi);
     if (g->ultima[0]) t_f(t, ",\"ultima\":\"%s\"", g->ultima);

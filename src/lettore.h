@@ -7,7 +7,7 @@
 typedef struct {
   char id[10], nome[200], en[200], ver[16], uri[300], ultima[11], creata[11], pezzi[2][256]; /* pezzi: cartella dati (homebrew), cartella delle immagini */
   char prima[16]; int64_t dal, al; /* la versione di prima; l'ultima volta che l'ho vista e la prima volta che ho visto quella di adesso */
-  int64_t interni, esterni, agg[2], dlc[2], secondi; char modo; /* agg, dlc: la parte in aggiornamenti separati e in contenuti aggiuntivi, sul disco interno e sugli esterni */ int misurato, parziale, hb, suEsterno, icona, sfondo;
+  int64_t interni, esterni, agg[2], dlc[2], ris, secondi; char modo; /* ris: lo spazio che la PS5 tiene da parte per i dati dell'app, gia' dentro interni; agg, dlc: la parte in aggiornamenti separati e in contenuti aggiuntivi, sul disco interno e sugli esterni */ int misurato, parziale, hb, suEsterno, icona, sfondo;
 } Titolo;
 #define MAX_PROG 200
 /* un programma di Payload Manager: da dove viene (r catalogo, l caricato a mano, m il gestore stesso) e dove ho letto la versione (c scheda, f file, n nome del file) */
@@ -18,7 +18,7 @@ typedef struct { char c[12], id[10], fw[8], n[160]; int64_t t; } Errore; /* codi
 typedef struct { char posto[100], nome[100], da; int corre, manca; } Avvio;  /* un programma dell'avvio automatico; manca: è in elenco ma il file non c'è */
 typedef struct { Titolo *t; Programma *p; int np; int n; int64_t libero, totale, letti; int conto, db, misura, riquadro; char fw[12]; uint32_t fwn; int servizi[3];
   Errore *e; int ne, errori_letti; int64_t errori_data; Avvio a[MAX_AVVIO]; int na, avvio_letto, avvio_spento, avvio_attesa; char indirizzo[32]; } Console;
-#define VERSIONE "0.20"
+#define VERSIONE "0.21"
 extern char RADICE[512];                                   /* vuota sulla console; una cartella finta sul PC */
 uint8_t *leggi_file(const char *via, size_t max, size_t *n); /* dentro RADICE */
 void leggi_console(Console *c);                            /* tutto tranne i pesi */

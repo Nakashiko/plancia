@@ -7,7 +7,7 @@ Se Plancia ti è utile, una stella aiuta altri a trovarla. Plancia è gratuita e
 ## Cosa fa
 
 - **Stato**: gli ultimi giochi e app che hai aperto, con le loro immagini, cosa è in funzione e cosa richiede attenzione. Sulla TV un codice QR apre Plancia sul telefono.
-- **Spazio**: ogni gioco e app con il peso vero, aggiornamenti e contenuti aggiuntivi compresi. Vedi cosa è fermo da mesi, scegli più titoli per sapere quanto libererebbero e li rimuovi uno alla volta, ognuno dopo averlo confermato.
+- **Spazio**: ogni gioco e app con il peso vero, compresi aggiornamenti, contenuti aggiuntivi e lo spazio che la PS5 gli tiene da parte. Vedi cosa è fermo da mesi, scegli più titoli per sapere quanto libererebbero e li rimuovi uno alla volta, ognuno dopo averlo confermato.
 - **File**: copia, sposta, rinomina ed elimina su memoria interna e dischi. Cerchi per nome in tutte le sottocartelle, ordini per tipo e guardi immagini e testi senza scaricarli. Da telefono e computer puoi anche inviare e ricevere file, con ripresa se la rete cade.
 - **Scarica**: un elenco solo con le app del catalogo pubblico di [ProsperoStore](https://prosperostore.net) e i programmi di Payload Manager. Puoi anche incollare il link di un progetto GitHub o di un file.
 - **Versioni**: un elenco solo per giochi, app homebrew e programmi, da qualunque parte arrivino, con la versione che hai davvero. Per le app homebrew apri una volta Scarica e Plancia le confronta con il catalogo della comunità. Se un programma è un installatore non ancora avviato, lo dice.
