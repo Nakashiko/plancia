@@ -54,7 +54,7 @@ static void leva(int i) { char p[LUNGO + 40]; if (C[i]->app[0] && C[i]->stato !=
 /* --- uno scaricamento --- */
 static int passeggero(const char *e) { static const char *const P[] = {"rete", "non_risponde", "sito_ignoto", "troppe_richieste", "sito", "cambiato"}; for (size_t i = 0; i < sizeof P / sizeof *P; i++) if (!strcmp(e, P[i])) return 1; return 0; }
 static const char *scrivi(int f, const uint8_t *b, size_t n, int64_t da) { for (size_t i = 0; i < n;) { ssize_t k = pwrite(f, b + i, n - i, (off_t)(da + (int64_t)i)); if (k < 0 && errno == EINTR) continue; if (k <= 0) return perche(k ? errno : ENOSPC); i += (size_t)k; } return NULL; }
-static const char *stretto(const char *via, int64_t servono) { char a[LUNGO]; int64_t l, t; return percorso(a, sizeof a, via) && !spazio_disco(a, &l, &t) && servono + MARGINE(via) > l ? "spazio" : NULL; }
+static const char *stretto(const char *via, int64_t servono) { char a[LUNGO]; int64_t l, t; return percorso(a, sizeof a, via) && spazio_disco(a, &l, &t) >= 0 && servono + MARGINE(via) > l ? "spazio" : NULL; }
 static double adesso(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (double)t.tv_sec + (double)t.tv_nsec / 1e9; }
 static const char *scende(Scarico *s, int f, uint8_t *b) {
   struct stat z; if (fstat(f, &z) || !S_ISREG(z.st_mode)) return "disco"; int64_t da = z.st_size < s->fatti ? z.st_size : s->fatti; if (!s->segno[0]) da = 0;

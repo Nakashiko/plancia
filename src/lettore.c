@@ -171,23 +171,29 @@ void titoli_passati(void (*f)(void *x, const char *id, const char *nome), void *
   for (char *z; q < b + n && (z = memchr(q, '\n', (size_t)(b + n - q))); q = z + 1) { *z = 0; if (z - q > 10 && q[9] == '\t') { q[9] = 0; if (codice(q) && !titolo_presente(q)) f(x, q, q + 10); } }
   free(b);
 }
-int spazio_disco(const char *v, int64_t *l, int64_t *t) {
+int spazio_fisico(const char *v, int64_t *l, int64_t *t) {
   struct statfs s; if (statfs(v, &s)) return -1;
-  *l = (int64_t)s.f_bavail * (int64_t)s.f_bsize; *t = (int64_t)s.f_blocks * (int64_t)s.f_bsize;
+  *l = (int64_t)s.f_bavail * (int64_t)s.f_bsize; *t = (int64_t)s.f_blocks * (int64_t)s.f_bsize; return 0;
+}
+/* Sul disco interno la PS5 tiene per sé una parte che il disco conta come libera: 4,5 GB su una console, 85 su un'altra. Vale il numero delle Impostazioni.
+   /data è la stessa partizione di /user vista da un'altra parte: si riconosce dal totale. */
+int spazio_disco(const char *v, int64_t *l, int64_t *t) {
+  char u[1024]; int64_t lu, tu, lp, tp; if (spazio_fisico(v, l, t)) return -1;
+  int interno = via(u, sizeof u, "/user") && !spazio_fisico(u, &lu, &tu) && tu == *t;
 #ifdef PC
   if (FINTO_TOTALE) *l = FINTO_LIBERO, *t = FINTO_TOTALE;
 #endif
-  return 0;
+  if (!interno || spazio_ps5(&lp, &tp) || lp < 0 || tp <= 0 || lp > tp) return 0;
+  *l = lp; *t = tp; return 1;
 }
 int64_t libero_ora(void) {
-  char v[1024]; struct statfs s; if (!via(v, sizeof v, "/user") || statfs(v, &s)) return 0;
-  return (int64_t)s.f_bavail * (int64_t)s.f_bsize;
+  char v[1024]; int64_t l, t; return via(v, sizeof v, "/user") && !spazio_fisico(v, &l, &t) ? l : 0;
 }
 void leggi_console(Console *c) {
   memset(c, 0, sizeof *c); c->t = calloc(MAX_TITOLI, sizeof *c->t); if (!c->t) return;
-  char v[1024]; struct statfs s; if (via(v, sizeof v, "/user") && !statfs(v, &s)) { c->libero = (int64_t)s.f_bavail * (int64_t)s.f_bsize; c->totale = (int64_t)s.f_blocks * (int64_t)s.f_bsize; }
+  char v[1024]; if (via(v, sizeof v, "/user")) c->conto = spazio_disco(v, &c->libero, &c->totale) == 1;
 #ifdef PC
-  c->fwn = FINTO_FW; if (FINTO_TOTALE) c->libero = FINTO_LIBERO, c->totale = FINTO_TOTALE;
+  c->fwn = FINTO_FW;
 #else
   c->fwn = kernel_get_fw_version();
 #endif
@@ -324,7 +330,7 @@ void misura_titolo(Console *c, int i, volatile int *basta) {
 }
 int64_t NATO;
 void console_json(const Console *c, Testo *t) {
-  t_f(t, "{\"modulo\":\"" VERSIONE "\",\"nato\":%lld,\"fw\":\"%s\",\"fwn\":%u,\"libero\":%lld,\"totale\":%lld,\"letti\":%lld,\"db\":%s,\"misura\":%s,\"ftp\":%s,\"elf\":%s,\"riquadro\":%s,\"sm\":%s,\"titoli\":[", (long long)NATO, c->fw, c->fwn, (long long)c->libero, (long long)c->totale, (long long)c->letti, c->db ? "true" : "false", c->misura ? "true" : "false", c->servizi[0] ? "true" : "false", c->servizi[1] ? "true" : "false", c->riquadro ? "true" : "false", c->servizi[2] ? "true" : "false");
+  t_f(t, "{\"modulo\":\"" VERSIONE "\",\"nato\":%lld,\"fw\":\"%s\",\"fwn\":%u,\"libero\":%lld,\"totale\":%lld,\"conto\":%d,\"letti\":%lld,\"db\":%s,\"misura\":%s,\"ftp\":%s,\"elf\":%s,\"riquadro\":%s,\"sm\":%s,\"titoli\":[", (long long)NATO, c->fw, c->fwn, (long long)c->libero, (long long)c->totale, c->conto, (long long)c->letti, c->db ? "true" : "false", c->misura ? "true" : "false", c->servizi[0] ? "true" : "false", c->servizi[1] ? "true" : "false", c->riquadro ? "true" : "false", c->servizi[2] ? "true" : "false");
   for (int i = 0; i < c->n; i++) {
     const Titolo *g = &c->t[i]; t_f(t, "%s{\"id\":\"%s\",\"nome\":", i ? "," : "", g->id); t_js(t, g->nome); if (g->en[0] && strcmp(g->en, g->nome)) { t_f(t, ",\"en\":"); t_js(t, g->en); } t_f(t, ",\"ver\":"); t_js(t, g->ver); t_f(t, ",\"uri\":"); t_js(t, g->uri);
     if (g->misurato) t_f(t, ",\"interni\":%lld,\"esterni\":%lld", (long long)g->interni, (long long)g->esterni);

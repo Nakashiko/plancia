@@ -16,7 +16,7 @@ typedef struct { char file[160], posto[100], nome[100], id[64], segno[64], ver[4
 #define MAX_AVVIO 64
 typedef struct { char c[12], id[10], fw[8], n[160]; int64_t t; } Errore; /* codice, titolo, firmware di allora, nome del gioco, quando */
 typedef struct { char posto[100], nome[100], da; int corre, manca; } Avvio;  /* un programma dell'avvio automatico; manca: è in elenco ma il file non c'è */
-typedef struct { Titolo *t; Programma *p; int np; int n; int64_t libero, totale, letti; int db, misura, riquadro; char fw[12]; uint32_t fwn; int servizi[3];
+typedef struct { Titolo *t; Programma *p; int np; int n; int64_t libero, totale, letti; int conto, db, misura, riquadro; char fw[12]; uint32_t fwn; int servizi[3];
   Errore *e; int ne, errori_letti; int64_t errori_data; Avvio a[MAX_AVVIO]; int na, avvio_letto, avvio_spento, avvio_attesa; char indirizzo[32]; } Console;
 #define VERSIONE "0.18"
 extern char RADICE[512];                                   /* vuota sulla console; una cartella finta sul PC */
@@ -50,7 +50,9 @@ int percorso(char *o, size_t m, const char *p);            /* il percorso vero, 
 int origini(Origine *o, int max);                          /* da quali cartelle o immagini nascono le app installate, adesso; -1 = non si sa */
 void titoli_passati(void (*f)(void *x, const char *id, const char *nome), void *x); /* app rimosse: quelle di cui resta la scheda e quelle tolte da Plancia */
 void ricorda_rimossa(const char *id, const char *nome);
-int spazio_disco(const char *vero, int64_t *libero, int64_t *totale); /* 0 = letto, prende un percorso vero */
+int spazio_disco(const char *vero, int64_t *libero, int64_t *totale); /* prende un percorso vero. 1 = come lo conta la PS5, 0 = come lo conta il disco, -1 = non letto */
+int spazio_fisico(const char *vero, int64_t *libero, int64_t *totale); /* sempre quello del disco: serve a misurare quanto si è liberato */
+int spazio_ps5(int64_t *libero, int64_t *totale);          /* riquadro.c: lo spazio interno come nelle Impostazioni. 0 = letto */
 void file_titoli(const Console *c);
 int file_attivo(void);
 int file_servi(const char *verbo, const char *corpo, const char *chiave, int sulla_tv, Testo *o); /* lo stato HTTP */

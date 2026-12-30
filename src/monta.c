@@ -92,7 +92,7 @@ const char *monta(int f, const char *id, const char *lavoro, volatile int *basta
   MONTA_TUTTI = tot; if (!e) { qsort(nomi, (size_t)nf, sizeof *nomi, per_nome); for (int i = 1; i < nf; i++) if (!strcmp(nomi[i], nomi[i - 1])) e = "zip"; }
   if (!e && !(e = monta_dove(id, app, &agg))) {
     snprintf(su, sizeof su, "%s", app); *strrchr(su, '/') = 0; if (!strcmp(su, CASA) && percorso(v, sizeof v, CASA) && !mkdir(v, 0777)) (void)!chmod(v, 0777);
-    if ((e = cartella_ok(su)) || (e = appoggio(app, t, sizeof t, "monto"))) { } else if (!spazio_disco(t, &l, &tt) && tot + MARGINE(app) > l) e = "spazio"; else { snprintf(da, sizeof da, "%s/%s", t, id); if (mkdir(da, 0777)) e = perche(errno); else (void)!chmod(da, 0777); }
+    if ((e = cartella_ok(su)) || (e = appoggio(app, t, sizeof t, "monto"))) { } else if (spazio_disco(t, &l, &tt) >= 0 && tot + MARGINE(app) > l) e = "spazio"; else { snprintf(da, sizeof da, "%s/%s", t, id); if (mkdir(da, 0777)) e = perche(errno); else (void)!chmod(da, 0777); }
     for (int i = 0; i < z.n && !e; i++) if (!z.v[i].cartella && !strncmp(z.v[i].n, z.v[sceda].n, pre)) {
       if (snprintf(v, sizeof v, "%s/%s", da, z.v[i].n + pre) >= LUNGO + 200) { e = "nome"; break; }
       if (cartelle(da, v)) { e = perche(errno); break; }

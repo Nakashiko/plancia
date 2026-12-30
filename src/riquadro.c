@@ -35,6 +35,19 @@ static void *libreria(int fino) {
   void *r = l[fino]; pthread_mutex_unlock(&m); return r;
 }
 #endif
+/* Lo spazio come lo mostrano le Impostazioni (provato sul 14.42: uguale al decimale). Se la funzione manca, resta il conto del disco. */
+int spazio_ps5(int64_t *l, int64_t *t) {
+#ifdef PC
+  size_t n; char *b = (char *)leggi_file("/spazio_ps5", 64, &n), c[65]; long long x, y; if (!b) return -1;
+  memcpy(c, b, n); c[n] = 0; free(b); if (sscanf(c, "%lld %lld", &x, &y) != 2) return -1;
+  *l = x; *t = y; return 0;
+#else
+  static pthread_mutex_t m = PTHREAD_MUTEX_INITIALIZER; static int (*chiedi)(uint64_t *, uint64_t *); uint64_t x[4] = {0}, y[4] = {0}; void *h = libreria(1);
+  pthread_mutex_lock(&m); if (!chiedi && h) chiedi = (int (*)(uint64_t *, uint64_t *))dlsym(h, "sceShellCoreUtilGetFreeSizeOfUserPartition");
+  int r = chiedi ? chiedi(x, y) : -1; pthread_mutex_unlock(&m); if (r) return -1;
+  *l = (int64_t)x[0]; *t = (int64_t)y[0]; return 0;
+#endif
+}
 static int registra(void) {
 #ifdef PC
   return 0;

@@ -32,7 +32,7 @@ def chiudi(p,porta): prendi(porta,'/api/chiudi','POST',e='X-Plancia: 1\r\n'); _,
 def impronta(d): return {str(p):(os.lstat(p).st_mtime_ns,os.lstat(p).st_size,os.lstat(p).st_mode) for p in sorted(d.rglob('*'))}
 def normale():
     prima=impronta(F/'normale'); p=avvia('normale',9301,'--libero','303000000000','--totale','825000000000','--fw','14420001'); j=console(9301); T={t['id']:t for t in j['titoli']}
-    ok('firmware e spazio',(j['fw'],j['libero'],j['totale'])==('14.42',303000000000,825000000000),j['fw'])
+    ok('firmware e spazio',(j['fw'],j['libero'],j['totale'])==('14.42',303000000000,825000000000),j['fw']); ok('se la PS5 non dà il suo conto, lo dice',j.get('conto')==0,j.get('conto'))
     ok('titoli giusti, niente Sony né cartelle strane',set(T)=={'PPSA90001','PPSA90002','CUSA90003','PPSA90004','PPSA90005','PPSA90006','PPSA90007'},set(T))
     a=T['PPSA90001']; ok('nome in italiano e inglese',(a['nome'],a.get('en'))==('Città & <b>"Draghi"</b> \U0001f409','English'),a); ok('versione, col giorno in cui è stata creata',a['ver']=='1.3.1' and a.get('creata')=='2026-09-17' and 'creata' not in T['PPSA90002'],(a['ver'],a.get('creata'))); ok('peso = gioco + aggiornamento + contenuti',a['interni']==96_000_000_000,a['interni'])
     ok('ore sommate tra i profili',a['secondi']==3600*37+45*60+900,a.get('secondi')); ok('ultima partita',a['ultima']=='2026-12-25',a.get('ultima')); ok('indirizzo versione ripulito',a['uri']=='https://sgst.prod.dl.playstation.net/x.xml',a['uri'])

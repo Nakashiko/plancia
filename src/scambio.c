@@ -44,7 +44,7 @@ static int invia(const char *corpo, const char *via, Testo *o) {
     if (!e) snprintf(v[n++].da, LUNGO, "%s", r);
   }
   if (!e && !n) e = "percorso";
-  if (!e && percorso(a, sizeof a, via) && !spazio_disco(a, &lib, &t) && tot + MARGINE(via) > lib) e = "spazio", male = NULL;
+  if (!e && percorso(a, sizeof a, via) && spazio_disco(a, &lib, &t) >= 0 && tot + MARGINE(via) > lib) e = "spazio", male = NULL;
   if (!e) { /* da qui l'invio di prima, se c'era, è abbandonato */
     pthread_mutex_lock(&S); if (I.id[0]) { aspetta(); if (!I.preso) svuota(); }
     if (I.preso) e = "occupato"; else if (!(e = appoggio(v[0].a, I.casa, sizeof I.casa, "arrivo")) && a_caso(I.id)) e = "codice"; if (e && !I.preso) svuota();

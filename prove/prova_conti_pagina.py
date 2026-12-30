@@ -51,6 +51,7 @@ with sync_playwright() as p:
     # i pesi si sommano in byte
     q=Prova(con([tit(1,'Grande',50_000_000_000)]+[tit(100+i,f'App {i:03}',49_000_000) for i in range(100)]),'#spazio')
     n=q(num); ok('cento app da 49 MB fanno 4,9 GB, non zero',n=='101, 54,9 GB',n)
+    n=lambda v:q("()=>{const v0=D.conto;D.conto=%d;const x=VISTA.stato().find(x=>x.k=='console').det();D.conto=v0;return x}"%v); ok('dice quando il conto è del disco e non della PS5','nelle Impostazioni la PS5 può mostrarne meno' in n(0) and 'Impostazioni' not in n(1),n(0)[:300])
     a=q("()=>$('#nastro .altro b')?.textContent"); ok('nel disegno del disco i titoli troppo piccoli da vedere stanno con il resto, e il totale torna',a=='50 GB',a)
     a=q("()=>$$('#spazio .voce small').slice(0,2).map(b=>b.textContent)"); ok('ognuna mostra il suo peso',a==['50 GB','49 MB'],a); q.scatta('somma'); q.via()
     q=Prova(con([tit(1,'Diviso',200_000_000,20_000_000),tit(2,'Fuori',5_000_000,7_300_000_000)]),'#spazio')

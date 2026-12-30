@@ -246,13 +246,13 @@ static void *lavora(void *z) {
     if (e) { pthread_mutex_lock(&M); memcpy(L.da, v[i].da, LUNGO); memcpy(L.a, v[i].a, LUNGO); pthread_mutex_unlock(&M); }
   }
   pthread_mutex_lock(&M); L.totale = totale; L.file = file; pthread_mutex_unlock(&M);
-  if (!e && (tipo == 'e' ? percorso(su, sizeof su, v[0].da) : percorso(su, sizeof su, v[0].a))) { *strrchr(su, '/') = 0; int no = spazio_disco(su, &libero, &tot); if (tipo != 'e' && serve && !no && serve + MARGINE(v[0].a) > libero) e = "spazio"; }
+  if (!e && (tipo == 'e' ? percorso(su, sizeof su, v[0].da) : percorso(su, sizeof su, v[0].a))) { *strrchr(su, '/') = 0; int no = (tipo == 'e' ? spazio_fisico : spazio_disco)(su, &libero, &tot) < 0; if (tipo != 'e' && serve && !no && serve + MARGINE(v[0].a) > libero) e = "spazio"; }
   for (int i = 0; i < n && !e; i++) {
     pthread_mutex_lock(&M); memcpy(L.da, v[i].da, LUNGO); memcpy(L.a, v[i].a, LUNGO); pthread_mutex_unlock(&M);
     if (i && FERMA) e = "fermato"; else if (tipo != 'e') e = porta(tipo, v + i); else { fase(LAVORO, NULL); e = percorso(uno, sizeof uno, v[i].da) ? percorri(uno, togli, &s, &FERMA, 0, NULL) : "nome"; /* solo qui i byte tolti sono il lavoro, non una pulizia */ if (e && FATTI) e = !strcmp(e, "fermato") ? e : "a_meta"; }
     if (!e) { pthread_mutex_lock(&M); L.fatte = i + 1; pthread_mutex_unlock(&M); }
   }
-  if (tipo == 'e' && FATTI) { sleep(1); spazio_disco(su, &dopo, &tot); pthread_mutex_lock(&M); L.liberati = dopo > libero ? dopo - libero : 0; pthread_mutex_unlock(&M); }
+  if (tipo == 'e' && FATTI) { sleep(1); spazio_fisico(su, &dopo, &tot); pthread_mutex_lock(&M); L.liberati = dopo > libero ? dopo - libero : 0; pthread_mutex_unlock(&M); }
   free(v); dimentica(); fase(!e ? FATTO : !strcmp(e, "fermato") ? FERMATO : FALLITO, e); rileggi(); pthread_mutex_lock(&M); FILI--; pthread_mutex_unlock(&M); return NULL;
 }
 static int avvia(char tipo, Voce *v, int n, Testo *o) { /* da qui v è suo */
@@ -295,7 +295,7 @@ static void posti(Testo *o, const Origini *og) { /* la prima schermata: i dischi
   t_f(o, "{\"via\":\"\",\"scrivi\":false,\"posti\":["); int q = 0; char v[24], a[LUNGO]; int64_t l, t;
   for (int i = 0; i < 22; i++) {
     if (!i) strcpy(v, "/data"); else if (i < 9) snprintf(v, sizeof v, "/mnt/usb%d", i - 1); else if (i < 17) snprintf(v, sizeof v, "/mnt/ext%d", i - 9); else strcpy(v, ((const char *const[]){"/user", "/system", "/system_ex", "/system_data", "/mnt"})[i - 17]);
-    size_t r; int k = zona(v, &r); if (!montato(v, r) || !percorso(a, sizeof a, v)) continue; if (spazio_disco(a, &l, &t)) l = t = -1;
+    size_t r; int k = zona(v, &r); if (!montato(v, r) || !percorso(a, sizeof a, v)) continue; if (spazio_disco(a, &l, &t) < 0) l = t = -1;
     t_f(o, "%s{\"n\":\"%s\",\"scrivi\":%s,\"libero\":%lld,\"totale\":%lld}", q++ ? "," : "", v, k == 2 ? "true" : "false", (long long)l, (long long)t);
   }
   t_f(o, "],\"avanzi\":["); avanzi(o, og); t_f(o, "]}");
