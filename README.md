@@ -4,6 +4,8 @@ Your PS5's bridge: one page to see what is on the console, free up space, manage
 
 English and Italian. *[Leggimi in italiano](docs/LEGGIMI.it.md)*
 
+If Plancia is useful to you, a star helps other PS5 owners find it.
+
 ![The app catalogue](docs/download.png)
 
 ## What it does

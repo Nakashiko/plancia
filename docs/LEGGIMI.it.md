@@ -2,6 +2,8 @@
 
 La plancia di comando della tua PS5: una pagina sola per vedere cosa c'è sulla console, liberare spazio, gestire i file, installare homebrew e capire i blocchi. È un payload per PS5 che già avviano homebrew. Si usa dalla TV con il controller, oppure da telefono o computer sulla stessa rete.
 
+Se Plancia ti è utile, una stella aiuta altri a trovarla.
+
 ## Cosa fa
 
 - **Stato**: cosa è in funzione, lo spazio libero, cosa richiede attenzione. Sulla TV un codice QR apre Plancia sul telefono.
