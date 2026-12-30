@@ -13,7 +13,7 @@ English and Italian. *[Leggimi in italiano](docs/LEGGIMI.it.md)*
 - **Files**: a file manager for internal storage and drives, with copy, move, rename and delete. From a phone or computer you can also send and receive files; interrupted transfers resume.
 - **Download**: one list with the apps of the [ProsperoStore](https://prosperostore.net) community catalogue and the payloads offered by Payload Manager. You can also paste the link of a GitHub project or a file. Downloads queue up, resume after a power cut and are checked against the author's SHA-256 when there is one.
 - **Versions**: which version of each game and payload you have.
-- **Diagnosis**: the console's recent errors, explained in plain words.
+- **Diagnosis**: the console's recent errors, explained in plain words. See which games crashed and when, across the whole error log, and download a report to ask for help: games are numbered unless you choose to name them, and accounts, network addresses and times stay out.
 
 | Space | Diagnosis |
 | --- | --- |

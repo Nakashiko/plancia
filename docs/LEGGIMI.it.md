@@ -9,7 +9,7 @@ La plancia di comando della tua PS5: una pagina sola per vedere cosa c'è sulla 
 - **File**: copia, sposta, rinomina ed elimina su memoria interna e dischi. Da telefono e computer puoi anche inviare e ricevere file, con ripresa se la rete cade.
 - **Scarica**: un elenco solo con le app del catalogo pubblico di [ProsperoStore](https://prosperostore.net) e i programmi di Payload Manager. Puoi anche incollare il link di un progetto GitHub o di un file.
 - **Versioni**: quale versione hai di ogni gioco e programma.
-- **Diagnosi**: gli errori recenti della console, spiegati.
+- **Diagnosi**: gli errori recenti della console, spiegati. Mostra quali giochi si sono chiusi da soli e quando, in tutto il registro, e prepara un rapporto per chiedere aiuto: i giochi sono numerati, a meno che tu scelga di scriverne il nome, e account, indirizzi di rete e orari restano fuori.
 
 ## Installazione
 

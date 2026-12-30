@@ -18,6 +18,7 @@ pages)
   "$PY" web/cuci.py "$W/q.html" http://versioni.prova:9191 && "$PY" web/cuci.py "$W/v.html" || exit 1; E=prove/esempio.json
   fai conti "$PY" -X utf8 prove/prova_conti_pagina.py "$W/q.html"; esito conti
   fai fermi "$PY" -X utf8 prove/prova_fermi_pagina.py "$W/q.html" "$W/q-tv.html"; esito fermi
+  fai crash "$PY" -X utf8 prove/prova_crash_pagina.py "$W/q.html" "$W/q-tv.html"; esito crash
   for t in scarica file scambio; do fai ${t}_pagina "$PY" -X utf8 prove/prova_${t}_pagina.py "$W/q.html" "$W/q-tv.html" $E; esito ${t}_pagina; done
   fai tv "$PY" -X utf8 prove/prova_tv.py "$W/v-tv.html" $E; esito tv ;;
 *) echo "usage: ./test.sh module|pages"; exit 2 ;;
