@@ -113,7 +113,7 @@ with sync_playwright() as p:
         except AssertionError as e: letti.append(str(e))
     ok('TV: e anche con altri indirizzi',letti==[True]*3,letti); S.d=dati(indirizzo=''); g.evaluate("()=>carica()"); ok('TV: senza indirizzo niente QR',g.evaluate("()=>!VO.stato.some(x=>x.k=='telefono')&&!$('#qr')")); x.close()
     # la stella su GitHub: in ogni schermata, si apre solo se la si tocca; sulla TV un codice, altrove la pagina
-    R='https://github.com/Nakashiko/plancia'; S.d=dati(); x,g=pagina(b,p2,viewport={'width':1540,'height':700}); g.evaluate("()=>vai('stato','','',true)"); g.wait_for_timeout(200); chiusa=g.evaluate("()=>$('#velina').hidden"); viste=[]
+    R='https://github.com/Nakashiko/plancia'; PP='https://paypal.me/nakashiko'; S.d=dati(); x,g=pagina(b,p2,viewport={'width':1540,'height':700}); g.evaluate("()=>vai('stato','','',true)"); g.wait_for_timeout(200); chiusa=g.evaluate("()=>$('#velina').hidden"); viste=[]
     for v in('stato','spazio','file','scarica','versioni','diagnosi'):
         g.evaluate("v=>vai(v,'','',true)",v); g.wait_for_timeout(250)
         for _ in range(9):
@@ -126,13 +126,18 @@ with sync_playwright() as p:
     try: u=leggi_qr(g.locator('#domanda .qr').screenshot(timeout=2000))
     except Exception as e: u='illeggibile: '+str(e)[:80]
     v=g.evaluate("()=>{const c=$('#domanda'),r=c.getBoundingClientRect();return[r.top>=0&&r.bottom<=innerHeight,c.scrollHeight<=c.clientHeight+1,document.activeElement.textContent]}"); ok('TV: la croce apre il QR, che riletto dai pixel porta alla repo e sta nello schermo',u==R and v==[True,True,'Close'],(u,v))
-    g.evaluate("()=>history.back()"); g.wait_for_timeout(300); v=g.evaluate("()=>[$('#velina').hidden,document.activeElement.matches('.stella'),location.hash]"); ok('TV: il cerchio chiude e torna sulla stella',v==[True,True,'#stato'],v); x.close()
-    for nome,k in(('telefono',dict(viewport={'width':375,'height':780},device_scale_factor=2,has_touch=True,is_mobile=True)),('tavoletta',dict(viewport={'width':830,'height':700})),('schermo-stretto',dict(viewport={'width':1101,'height':700})),('computer',dict(viewport={'width':1366,'height':800}))):
+    g.evaluate("()=>history.back()"); g.wait_for_timeout(300); v=g.evaluate("()=>[$('#velina').hidden,document.activeElement.matches('.stella'),location.hash]"); ok('TV: il cerchio chiude e torna sulla stella',v==[True,True,'#stato'],v)
+    g.keyboard.press('ArrowRight'); g.wait_for_timeout(80); scatta(g,'dona-tv'); q=g.evaluate("()=>document.activeElement.matches('.dona.scelto')"); g.mouse.click(700,300); g.wait_for_timeout(300); scatta(g,'dona-tv-qr')
+    try: u=leggi_qr(g.locator('#domanda .qr').screenshot(timeout=2000))
+    except Exception as e: u='illeggibile: '+str(e)[:80]
+    v=g.evaluate("()=>{const c=$('#domanda'),r=c.getBoundingClientRect();return[r.top>=0&&r.bottom<=innerHeight,c.scrollHeight<=c.clientHeight+1]}"); ok("TV: accanto c'è Dona, e il suo QR porta a PayPal",q and u==PP and v==[True,True],(q,u,v)); g.evaluate("()=>history.back()"); g.wait_for_timeout(300); v=g.evaluate("()=>[$('#velina').hidden,document.activeElement.matches('.dona')]"); ok('TV: il cerchio chiude e torna su Dona',v==[True,True],v); x.close()
+    for nome,k in(('telefono-piccolo',dict(viewport={'width':360,'height':700},device_scale_factor=2,has_touch=True,is_mobile=True)),('telefono',dict(viewport={'width':375,'height':780},device_scale_factor=2,has_touch=True,is_mobile=True)),('tavoletta',dict(viewport={'width':830,'height':700})),('schermo-stretto',dict(viewport={'width':1101,'height':700})),('computer',dict(viewport={'width':1366,'height':800}))):
         x,g=pagina(b,p1,**k); g.evaluate("()=>{window.aperti=[];window.open=(...a)=>{aperti.push(a)};vai('stato')}"); esito=[]
         for l in('it','en'):
             g.click(f'[data-l={l}]'); g.wait_for_timeout(120); scatta(g,f'stella-{nome}-{l}'); esito.append(g.evaluate("()=>{const e=[...$$('.logo,.fine button')].map(e=>e.getBoundingClientRect()),n=[...$$('.indice button')].map(e=>e.getBoundingClientRect()),s=$('.stella').getBoundingClientRect();return[e.every((r,i)=>r.right<=innerWidth&&(!i||e[i-1].right<=r.left+1)),n.every(r=>r.bottom<=s.top||r.top>=s.bottom||r.right<=s.left),H.scrollWidth<=innerWidth,$('.stella').innerText.trim()]}"))
-        g.click('.stella'); v=g.evaluate("()=>[aperti,$('#velina').hidden]"); att=['Stella','Star'] if nome in('telefono','tavoletta') else ['Stella su GitHub','Star on GitHub']
-        ok(nome+': la stella ci sta, è tradotta e apre la pagina una volta sola',[e[:3] for e in esito]==[[True]*3]*2 and [e[3] for e in esito]==att and v==[[[R,'_blank','noopener']],True],(esito,v)); x.close()
+        g.click('.stella'); v=g.evaluate("()=>[aperti,$('#velina').hidden]"); att=['Stella','Star'] if nome in('telefono-piccolo','telefono','tavoletta') else ['Stella su GitHub','Star on GitHub']
+        ok(nome+': la stella ci sta, è tradotta e apre la pagina una volta sola',[e[:3] for e in esito]==[[True]*3]*2 and [e[3] for e in esito]==att and v==[[[R,'_blank','noopener']],True],(esito,v))
+        g.click('.dona'); v=g.evaluate("()=>[aperti[1],$('.dona').innerText.trim()||$('.dona').ariaLabel,$('#velina').hidden,$('.dona').getBoundingClientRect().height>=40]"); ok(nome+': Dona apre PayPal, solo se la si tocca',v==[[PP,'_blank','noopener'],'Donate',True,True],v); x.close()
     b.close()
 ok('nessun errore',not err,err)
 print(sum(esiti),'su',len(esiti)); sys.exit(not(len(esiti)>=39 and all(esiti)))

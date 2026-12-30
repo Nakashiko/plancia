@@ -4,7 +4,7 @@ Your PS5's bridge: one page to see what is on the console, free up space, manage
 
 English and Italian. *[Leggimi in italiano](docs/LEGGIMI.it.md)*
 
-If Plancia is useful to you, a star helps other PS5 owners find it.
+If Plancia is useful to you, a star helps other PS5 owners find it. Plancia is free and stays that way; if you would like to support it, you can [donate with PayPal](https://paypal.me/nakashiko).
 
 ![The start page, with the games opened last](docs/status.png)
 
