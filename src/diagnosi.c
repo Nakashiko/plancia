@@ -2,12 +2,14 @@
    Dei messaggi d'errore esce solo il nome del gioco che si è chiuso: il resto può contenere acquisti e resta sulla console. */
 #include "lettore.h"
 #include <dirent.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <time.h>
+#include <unistd.h>
 #ifndef PC
 #include <sys/param.h>
 #include <sys/sysctl.h>
@@ -109,10 +111,76 @@ static void leggi_avvio(Console *c, const Processo *r, int nr) {
   /* Payload Manager li avvia uno per volta con le sue pause: finché non ha finito, un programma assente non è un guasto */
   for (int i = 0; i < nr; i++) if (stesso(r[i].nome, "pldmgr")) { int64_t da = r[i].da, ora = (int64_t)time(NULL); if (da > 0 && da <= ora && ora - da < attesa / 1000 + 60) c->avvio_attesa = 1; }
 }
-void leggi_vivo(Console *c) {
-  static Processo r[MAX_PROC]; int n = processi(r);
-  for (int i = 0; i < c->np; i++) { char x[64]; Programma *g = &c->p[i]; snprintf(x, sizeof x, "%.63s", g->posto); x[strcspn(x, "@")] = 0; g->corre = corre(r, n, x, g); }
-  leggi_avvio(c, r, n); leggi_errori(c);
+static int suo(const Processo *r, const char *posto, const Programma *g) { return stesso(r->nome, posto) || (g && (stesso(r->nome, g->nome) || stesso(r->nome, g->id))); }
+/* In funzione c'è ancora la versione di prima: tutte le sue copie sono partite quando il file era un altro.
+   Se due programmi dell'elenco possono essere lo stesso processo non si sa da quale file è nato, quindi non si dice. */
+static int di_prima(const Console *c, int i, const Processo *r, int n, const char *posto) {
+  const Programma *g = &c->p[i]; int64_t nato = 0; if (g->corre != 1 || g->data <= 0 || g->data > (int64_t)time(NULL) + 60) return 0;
+  for (int k = 0; k < n; k++) if (suo(&r[k], posto, g)) {
+    if (r[k].da <= 0) return 0;
+    if (r[k].da > nato) nato = r[k].da;
+    for (int j = 0; j < c->np; j++) { char x[64]; if (j == i) continue; snprintf(x, sizeof x, "%.63s", c->p[j].posto); x[strcspn(x, "@")] = 0; if (suo(&r[k], x, &c->p[j])) return 0; }
+  }
+  return nato > 0 && g->data > nato + 5;
+}
+/* Quelli che, avviati di nuovo, chiudono da soli la copia di prima e danno al processo il loro nome: letto nei loro sorgenti.
+   Payload Manager non ferma mai un programma: per gli altri un secondo avvio lascerebbe due copie, o non si potrebbe controllare. */
+int si_riavvia(const char *posto) {
+  static const char *const S[] = {"nanodns", "shadowmountplus", "zftpd", "plancia"}; char a[64]; piatto(posto, strcspn(posto, "@"), a, sizeof a);
+  for (size_t i = 0; i < sizeof S / sizeof *S; i++) if (!strcmp(a, S[i])) return 1;
+  return 0;
+}
+int nati(const char *posto, int64_t *t, int max) {
+  char x[64]; snprintf(x, sizeof x, "%.63s", posto); x[strcspn(x, "@")] = 0; Processo *r = malloc(MAX_PROC * sizeof *r); int n = r ? processi(r) : -1, k = 0;
+  for (int i = 0; i < n && k < max; i++) if (stesso(r[i].nome, x)) t[k++] = r[i].da;
+  free(r); return n < 0 ? -1 : k;
+}
+static int file_cambiato(const Programma *g) {
+  char p[600], v[1024]; struct stat s; if (g->data <= 0) return 0;
+  snprintf(p, sizeof p, "/data/pldmgr/payloads/%s%s/%s", g->da == 'r' ? "repo/" : g->da == 'l' ? "local/" : "", g->posto, g->file); if (!percorso(v, sizeof v, p)) return 0;
+  return stat(v, &s) || (int64_t)s.st_mtime != g->data;
+}
+int leggi_vivo(Console *c) {
+  static Processo r[MAX_PROC]; int n = processi(r), nuovo = 0;
+  for (int i = 0; i < c->np; i++) { char x[64]; Programma *g = &c->p[i]; snprintf(x, sizeof x, "%.63s", g->posto); x[strcspn(x, "@")] = 0; g->corre = corre(r, n, x, g); g->vecchia = di_prima(c, i, r, n, x); nuovo |= file_cambiato(g); }
+  leggi_avvio(c, r, n); leggi_errori(c); return nuovo;
+}
+/* --- quando cambia una versione: una riga per titolo (codice, versione, ultima volta vista, versione di prima, ultima volta che ho visto quella, prima volta che ho visto questa).
+   Senza questa nota non si può dire se un'app ha cominciato a chiudersi dopo un aggiornamento: la console non lo scrive. --- */
+#define NOTA "/data/plancia/versioni"
+typedef struct { char id[10], ver[16], prima[16]; int64_t vista, dal, al; } Vista;
+/* se il pacchetto è stato riscritto in quel periodo, il momento è quello */
+static void momento(Vista *x) {
+  static const char *const D[] = {"/user/app", "/mnt/ext0/user/app", "/mnt/ext1/user/app"}; char p[96], v[1024]; struct stat s;
+  for (int i = 0; i < 3; i++) { snprintf(p, sizeof p, "%s/%s/app.pkg", D[i], x->id); if (percorso(v, sizeof v, p) && !stat(v, &s) && (int64_t)s.st_mtime > x->dal && (int64_t)s.st_mtime < x->al) { x->dal = x->al = (int64_t)s.st_mtime; return; } }
+}
+void versioni_ricorda(Console *c) {
+  static const Vista VUOTA; size_t n; int k = 0, scrivi = 0; int64_t ora = (int64_t)time(NULL); Vista *l = calloc(MAX_TITOLI, sizeof *l); if (!l) return;
+  char *b = (char *)leggi_file(NOTA, 1 << 18, &n), *q = b;
+  for (char *r; b && k < MAX_TITOLI && (r = riga(&q));) {
+    Vista x = VUOTA; long long a, d = 0, e = 0; int m = sscanf(r, "%9[A-Z0-9] %15[0-9.] %lld %15[0-9.] %lld %lld", x.id, x.ver, &a, x.prima, &d, &e);
+    if ((m != 3 && m != 6) || strlen(x.id) != 9 || a <= 0 || (m == 6 && (d <= 0 || e < d))) continue;
+    if (m == 3) x.prima[0] = 0;
+    x.vista = a; x.dal = d; x.al = e; l[k++] = x;
+  }
+  free(b);
+  for (int i = 0; i < c->n; i++) {
+    Titolo *t = &c->t[i]; if (!t->ver[0] || strspn(t->ver, "0123456789.") != strlen(t->ver)) continue;
+    int j = 0; while (j < k && strcmp(l[j].id, t->id)) j++;
+    if (j == k) { if (k == MAX_TITOLI) continue; k++; l[j] = VUOTA; memcpy(l[j].id, t->id, 10); strcpy(l[j].ver, t->ver); l[j].vista = ora; scrivi = 1; }
+    else if (strcmp(l[j].ver, t->ver)) { Vista *x = &l[j]; strcpy(x->prima, x->ver); strcpy(x->ver, t->ver); x->dal = x->vista < ora ? x->vista : ora; x->al = x->vista = ora; momento(x); scrivi = 1; }
+    else if (ora - l[j].vista > 600 || l[j].vista > ora) { l[j].vista = ora; scrivi = 1; }
+    if (l[j].prima[0]) { strcpy(t->prima, l[j].prima); t->dal = l[j].dal; t->al = l[j].al; }
+  }
+  char v[1024], w[1040]; struct stat s;
+  if (scrivi && percorso(v, sizeof v, "/data/plancia") && (!lstat(v, &s) || !mkdir(v, 0777)) && !lstat(v, &s) && S_ISDIR(s.st_mode) && percorso(v, sizeof v, NOTA)) {
+    snprintf(w, sizeof w, "%s.n", v); int f = open(w, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, 0666); FILE *o = f < 0 ? NULL : fdopen(f, "w"); if (!o && f >= 0) close(f);
+    if (o) {
+      for (int i = 0; i < k; i++) { const Vista *x = &l[i]; fprintf(o, "%s %s %lld", x->id, x->ver, (long long)x->vista); if (x->prima[0]) fprintf(o, " %s %lld %lld", x->prima, (long long)x->dal, (long long)x->al); fputc('\n', o); }
+      int male = ferror(o); male |= fclose(o) != 0; if (male || rename(w, v)) unlink(w); /* quella di prima resta intera */
+    }
+  }
+  free(l);
 }
 void diagnosi_json(const Console *c, Testo *t) {
   t_f(t, ",\"indirizzo\":\"%s\",\"avvio\":", c->indirizzo);

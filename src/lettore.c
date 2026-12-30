@@ -279,7 +279,7 @@ static int nel_file(const char *p, Programma *g) {
 static int programma(const char *n) { const char *e = strrchr(n, '.'); return e && e != n && (!strcasecmp(e, ".elf") || !strcasecmp(e, ".bin") || !strcasecmp(e, ".js") || !strcasecmp(e, ".lua") || !strcasecmp(e, ".jar")); }
 static void aggiungi(Console *c, const char *cart, const char *file, char da) {
   if (c->np >= MAX_PROG || strlen(file) >= sizeof c->p->file) return;
-  Programma *g = &c->p[c->np]; memset(g, 0, sizeof *g); g->da = da; strcpy(g->file, file); { const char *x = strrchr(cart, '/'); snprintf(g->posto, sizeof g->posto, "%.99s", x ? x + 1 : cart); } char p[700], v[1300]; size_t n = 0;
+  Programma *g = &c->p[c->np]; memset(g, 0, sizeof *g); g->da = da; strcpy(g->file, file); { char q[700], w[1300]; struct stat z; if (snprintf(q, sizeof q, "%s/%s", cart, file) < (int)sizeof q && via(w, sizeof w, q) && !stat(w, &z)) g->data = (int64_t)z.st_mtime; } { const char *x = strrchr(cart, '/'); snprintf(g->posto, sizeof g->posto, "%.99s", x ? x + 1 : cart); } char p[700], v[1300]; size_t n = 0;
   int tronco = (int)(strrchr(file, '.') - file); copia(g->nome, sizeof g->nome, file, tronco);
   for (int i = 1; i < tronco; i++) if (strchr("-_ ", file[i - 1])) { int x = file[i] == 'v' || file[i] == 'V', l = numero(file + i + x, tronco - i - x); if (l) { copia(g->nome, sizeof g->nome, file, i - 1); copia(g->ver, sizeof g->ver, file + i + x, l); g->letta = 'n'; break; } }
   if (da == 'r') {
@@ -310,22 +310,27 @@ void leggi_programmi(Console *c) {
 }
 void misura_titolo(Console *c, int i, volatile int *basta) {
   static const char *const DOVE[] = {"/user/app/%s", "/user/patch/%s", "/user/addcont/%s", "/mnt/ext%d/user/app/%s", "/mnt/ext%d/user/patch/%s", "/mnt/ext%d/user/addcont/%s"};
-  Titolo *t = &c->t[i]; char p[256], v[1024]; struct stat s; int64_t in = 0, es = 0; int parz = 0, q = 0;
+  Titolo *t = &c->t[i]; char p[256], v[1024]; struct stat s; int64_t in = 0, es = 0, b[2][3] = {{0}}; int parz = 0, q = 0;
   for (int k = 0; k < 9; k++) {
     if (k < 3) snprintf(p, sizeof p, DOVE[k], t->id); else snprintf(p, sizeof p, DOVE[3 + (k - 3) % 3], (k - 3) / 3, t->id);
-    if (via(v, sizeof v, p) && !stat(v, &s)) pesa(v, 0, 0, k < 3 ? &in : &es, &parz, &q, basta);
+    if (via(v, sizeof v, p) && !stat(v, &s)) pesa(v, 0, 0, &b[k > 2][k % 3], &parz, &q, basta);
   }
+  for (int k = 0; k < 2; k++) { *(k ? &es : &in) = b[k][0] + b[k][1] + b[k][2]; t->agg[k] = b[k][1]; t->dlc[k] = b[k][2]; }
   if (t->hb) {
     int doppio = 0; for (int k = 0; k < i; k++) doppio |= c->t[k].hb && !strcmp(c->t[k].pezzi[0], t->pezzi[0]);
     if (!doppio) { if (via(v, sizeof v, t->pezzi[0])) pesa(v, 0, 0, t->suEsterno ? &es : &in, &parz, &q, basta); else parz = 1; }
   }
   t->interni = in; t->esterni = es; t->parziale = parz; t->misurato = 1;
 }
+int64_t NATO;
 void console_json(const Console *c, Testo *t) {
-  t_f(t, "{\"modulo\":\"" VERSIONE "\",\"fw\":\"%s\",\"fwn\":%u,\"libero\":%lld,\"totale\":%lld,\"letti\":%lld,\"db\":%s,\"misura\":%s,\"ftp\":%s,\"elf\":%s,\"riquadro\":%s,\"sm\":%s,\"titoli\":[", c->fw, c->fwn, (long long)c->libero, (long long)c->totale, (long long)c->letti, c->db ? "true" : "false", c->misura ? "true" : "false", c->servizi[0] ? "true" : "false", c->servizi[1] ? "true" : "false", c->riquadro ? "true" : "false", c->servizi[2] ? "true" : "false");
+  t_f(t, "{\"modulo\":\"" VERSIONE "\",\"nato\":%lld,\"fw\":\"%s\",\"fwn\":%u,\"libero\":%lld,\"totale\":%lld,\"letti\":%lld,\"db\":%s,\"misura\":%s,\"ftp\":%s,\"elf\":%s,\"riquadro\":%s,\"sm\":%s,\"titoli\":[", (long long)NATO, c->fw, c->fwn, (long long)c->libero, (long long)c->totale, (long long)c->letti, c->db ? "true" : "false", c->misura ? "true" : "false", c->servizi[0] ? "true" : "false", c->servizi[1] ? "true" : "false", c->riquadro ? "true" : "false", c->servizi[2] ? "true" : "false");
   for (int i = 0; i < c->n; i++) {
     const Titolo *g = &c->t[i]; t_f(t, "%s{\"id\":\"%s\",\"nome\":", i ? "," : "", g->id); t_js(t, g->nome); if (g->en[0] && strcmp(g->en, g->nome)) { t_f(t, ",\"en\":"); t_js(t, g->en); } t_f(t, ",\"ver\":"); t_js(t, g->ver); t_f(t, ",\"uri\":"); t_js(t, g->uri);
     if (g->misurato) t_f(t, ",\"interni\":%lld,\"esterni\":%lld", (long long)g->interni, (long long)g->esterni);
+    if (g->misurato && (g->agg[0] || g->agg[1])) t_f(t, ",\"agg\":[%lld,%lld]", (long long)g->agg[0], (long long)g->agg[1]);
+    if (g->misurato && (g->dlc[0] || g->dlc[1])) t_f(t, ",\"dlc\":[%lld,%lld]", (long long)g->dlc[0], (long long)g->dlc[1]);
+    if (g->prima[0]) t_f(t, ",\"prima\":\"%s\",\"dal\":%lld,\"al\":%lld", g->prima, (long long)g->dal, (long long)g->al);
     if (g->secondi >= 0) t_f(t, ",\"secondi\":%lld", (long long)g->secondi);
     if (g->ultima[0]) t_f(t, ",\"ultima\":\"%s\"", g->ultima);
     if (g->creata[0]) t_f(t, ",\"creata\":\"%s\"", g->creata);
@@ -336,7 +341,7 @@ void console_json(const Console *c, Testo *t) {
   for (int i = 0; i < c->np; i++) {
     const Programma *g = &c->p[i]; t_f(t, "%s{\"file\":", i ? "," : ""); t_js(t, g->file); t_f(t, ",\"nome\":"); t_js(t, g->nome); t_f(t, ",\"id\":"); t_js(t, g->id); t_f(t, ",\"segno\":"); t_js(t, g->segno); t_f(t, ",\"ver\":"); t_js(t, g->ver);
     if (g->app[0]) t_f(t, ",\"app\":\"%s\"", g->app);
-    t_f(t, ",\"da\":\"%c\",\"corre\":%d,\"letta\":\"%s\"}", g->da, g->corre, g->letta == 'c' ? "c" : g->letta == 'f' ? "f" : g->letta == 'n' ? "n" : "");
+    t_f(t, ",\"da\":\"%c\",\"corre\":%d,\"letta\":\"%s\",\"posto\":", g->da, g->corre, g->letta == 'c' ? "c" : g->letta == 'f' ? "f" : g->letta == 'n' ? "n" : ""); t_js(t, g->posto); t_f(t, "%s%s}", g->vecchia ? ",\"vecchia\":1" : "", g->da != 'm' && si_riavvia(g->posto) ? ",\"riavvia\":1" : "");
   }
   t_f(t, "]"); diagnosi_json(c, t); t_f(t, "}");
 }

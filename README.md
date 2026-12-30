@@ -9,11 +9,11 @@ English and Italian. *[Leggimi in italiano](docs/LEGGIMI.it.md)*
 ## What it does
 
 - **Status**: what is running, free space, what needs attention. On the TV, a QR code opens Plancia on your phone.
-- **Space**: every game and app with its real size, updates and add-ons included. See what has been idle for months, select several titles to know how much they would free, and remove them one at a time, each after confirming.
+- **Space**: every game and app with its real size, and how much of it is add-ons. See what has been idle for months, select several titles to know how much they would free, and remove them one at a time, each after confirming.
 - **Files**: a file manager for internal storage and drives, with copy, move, rename and delete. Search by name through every subfolder, sort by type, and look at pictures and text files without downloading them. From a phone or computer you can also send and receive files; interrupted transfers resume.
 - **Download**: one list with the apps of the [ProsperoStore](https://prosperostore.net) community catalogue and the payloads offered by Payload Manager. You can also paste the link of a GitHub project or a file. Downloads queue up, resume after a power cut and are checked against the author's SHA-256 when there is one.
-- **Versions**: one list for games, homebrew apps and payloads, wherever they came from, with the version you really have. For homebrew, open Download once and Plancia compares it with the community catalogue. If a payload is an installer that has not been run yet, it says so.
-- **Diagnosis**: the console's recent errors day by day, explained in plain words. See which games crashed and when, across the whole error log, and download a report to ask for help: games are numbered unless you choose to name them, and accounts, network addresses and times stay out.
+- **Versions**: one list for games, homebrew apps and payloads, wherever they came from, with the version you really have. For homebrew, open Download once and Plancia compares it with the community catalogue. If a payload is an installer that has not been run yet, it says so. If you updated a payload but the previous copy is still the one running, it tells you, and it can restart nanoDNS, ShadowMountPlus, zftpd and itself, then check that it worked.
+- **Diagnosis**: the console's recent errors day by day, explained in plain words. See which games crashed and when, across the whole error log, whether it began or stopped after an update, and download a report to ask for help: games are numbered unless you choose to name them, and accounts, network addresses and times stay out.
 
 | Space | Diagnosis |
 | --- | --- |
@@ -43,7 +43,7 @@ To install apps from the catalogue, and to remove games, [ShadowMountPlus](https
 
 - **It can delete things.** Removing a game or a file is permanent. Plancia asks first, and from another device it also asks for a code shown on the TV.
 - **The code protects Plancia, not your console.** Payload Manager, FTP servers and ELF loaders on the same network have no password. Use them only on a network you trust.
-- **It adds one icon** to Media the first time it starts. If you delete it, it does not come back on its own. Its own notes are in `/data/plancia`.
+- **It adds one icon** to Media the first time it starts. If you delete it, it does not come back on its own. Its own notes are in `/data/plancia`, including the version of each game, so it can tell when one changes.
 - **It does not start by itself.** Add it to your autoloader if you want that.
 - **It never touches** system files, licences, accounts or the contents of your saves.
 - **It is not a game store.** It does not list or install commercial games, and it leaves out catalogues, torrent and debrid tools made for that. It does not install PKG files.

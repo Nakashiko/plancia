@@ -71,7 +71,7 @@ def normale():
     ok('primo avvio: mette l\'icona e apre la pagina',z is True and nomi(F/'tv')==['data/plancia/icona','user/app/PLNC00001/sce_sys/icon0.png','user/app/PLNC00001/sce_sys/param.json'] and b'icona: 0\n' in o and b'pagina: 0\n' in o and b'aperta sulla console' in o and q.returncode==0 and b'Sanitizer' not in e,(z,o,e[-300:]))
     st=impronta(F/'tv'); q=avvia('tv',9301,'--tv','1'); time.sleep(.5); c,e=chiudi(q,9301); ok('secondo avvio: non riscrive nulla',c and impronta(F/'tv')==st,e)
     st=impronta(F/'tolta'); q=avvia('tolta',9301,'--tv','1'); time.sleep(.5); z=console(9301)['riquadro']; c,e=chiudi(q,9301); ok('icona eliminata: non torna da sola',c and z is False and impronta(F/'tolta')==st,(z,e))
-    ok('non ha scritto né toccato nulla',impronta(F/'normale')==prima)
+    dopo=impronta(F/'normale'); d=F/'normale/data'; diversi={k for k in prima.keys()|dopo.keys() if prima.get(k)!=dopo.get(k)}; ok('ha scritto solo la nota delle versioni, e non ha toccato nient\'altro',diversi=={str(d),str(d/'plancia'),str(d/'plancia/versioni')} and prima.keys()<=dopo.keys(),diversi)
 def viva():
     U=F/'viva'; p=avvia('viva',9304); j=console(9304); a=j['avvio']['voci'][0]['corre'],len(j['errori']); (U/'processi').write_text('pldmgr.elf -9999\npayload.elf -5\n'); h=U/'system_data/priv/error/history'; b=(h/'a.json').read_bytes(); (h/'b.json').write_bytes(b.replace(b'9-',b'9-')); fine=time.time()+12; z=None
     while time.time()<fine and z!=(2,2): time.sleep(.3); j=console(9304); z=j['avvio']['voci'][0]['corre'],len(j['errori'])

@@ -6,23 +6,27 @@
 #define MAX_TITOLI 1024
 typedef struct {
   char id[10], nome[200], en[200], ver[16], uri[300], ultima[11], creata[11], pezzi[2][256]; /* pezzi: cartella dati (homebrew), cartella delle immagini */
-  int64_t interni, esterni, secondi; char modo; int misurato, parziale, hb, suEsterno, icona, sfondo;
+  char prima[16]; int64_t dal, al; /* la versione di prima; l'ultima volta che l'ho vista e la prima volta che ho visto quella di adesso */
+  int64_t interni, esterni, agg[2], dlc[2], secondi; char modo; /* agg, dlc: la parte in aggiornamenti separati e in contenuti aggiuntivi, sul disco interno e sugli esterni */ int misurato, parziale, hb, suEsterno, icona, sfondo;
 } Titolo;
 #define MAX_PROG 200
 /* un programma di Payload Manager: da dove viene (r catalogo, l caricato a mano, m il gestore stesso) e dove ho letto la versione (c scheda, f file, n nome del file) */
-typedef struct { char file[160], posto[100], nome[100], id[64], segno[64], ver[40], app[10], da, letta; int corre; } Programma; /* posto: la sua cartella; app: il codice dell'app che installa, se è un installatore; corre: 1 sì, 0 no, 2 non si può dire */
+typedef struct { char file[160], posto[100], nome[100], id[64], segno[64], ver[40], app[10], da, letta; int corre, vecchia; int64_t data; } Programma; /* posto: la sua cartella; app: il codice dell'app che installa, se è un installatore; corre: 1 sì, 0 no, 2 non si può dire; data: quando è cambiato il suo file; vecchia: è partito prima di allora */
 #define MAX_ERRORI 400
 #define MAX_AVVIO 64
 typedef struct { char c[12], id[10], fw[8], n[160]; int64_t t; } Errore; /* codice, titolo, firmware di allora, nome del gioco, quando */
 typedef struct { char posto[100], nome[100], da; int corre, manca; } Avvio;  /* un programma dell'avvio automatico; manca: è in elenco ma il file non c'è */
 typedef struct { Titolo *t; Programma *p; int np; int n; int64_t libero, totale, letti; int db, misura, riquadro; char fw[12]; uint32_t fwn; int servizi[3];
   Errore *e; int ne, errori_letti; int64_t errori_data; Avvio a[MAX_AVVIO]; int na, avvio_letto, avvio_spento, avvio_attesa; char indirizzo[32]; } Console;
-#define VERSIONE "0.17"
+#define VERSIONE "0.18"
 extern char RADICE[512];                                   /* vuota sulla console; una cartella finta sul PC */
 uint8_t *leggi_file(const char *via, size_t max, size_t *n); /* dentro RADICE */
 void leggi_console(Console *c);                            /* tutto tranne i pesi */
 void leggi_programmi(Console *c);                          /* li apre in sola lettura per cercarvi la versione dichiarata */
-void leggi_vivo(Console *c);                               /* quello che cambia da solo: programmi in funzione ed errori */
+int leggi_vivo(Console *c);                                /* quello che cambia da solo: programmi in funzione ed errori. 1 = il file di un programma è cambiato: va riletto tutto */
+void versioni_ricorda(Console *c);                         /* annota le versioni in /data/plancia/versioni, per sapere quando cambiano */
+int si_riavvia(const char *posto);                         /* il nome del suo processo è noto, e la copia nuova chiude da sola quella di prima */
+int nati(const char *posto, int64_t *t, int max);          /* quando sono partite le sue copie in funzione; -1 = non si sa */
 void leggi_porte(Console *c);
 void diagnosi_json(const Console *c, Testo *t);
 void misura_titolo(Console *c, int i, volatile int *basta);
@@ -33,6 +37,8 @@ void versione(const char *s, char *o, size_t m);          /* "01.003.001" -> "1.
 int titolo_presente(const char *id);                       /* ha ancora la sua cartella tra gli installati? */
 void notifica(const char *testo);                          /* un avviso sulla TV */
 void rileggi(void);
+extern int64_t NATO;                                       /* quando è partita questa Plancia: così la pagina capisce se risponde un'altra */
+void riguarda(void);                                       /* solo i programmi in funzione, subito */
 extern int SM_PORTA;                                       /* ShadowMountPlus */
 int rimuovi_chiedi(const char *id, int sulla_tv, Testo *o);
 int rimuovi_conferma(const char *id, const char *codice, Testo *o);

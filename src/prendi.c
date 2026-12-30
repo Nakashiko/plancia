@@ -3,6 +3,7 @@
    I programmi del catalogo invece li installa Payload Manager: qui glielo si chiede soltanto. */
 #include "file.h"
 #include "rete.h"
+#include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <pthread.h>
@@ -200,6 +201,65 @@ static int in_pm(const char *via, Testo *o) { /* un programma già sul disco: lo
   int k = snprintf(u, sizeof u, "/manage:upload?mode=replace&filename="); for (const char *c = n + 1; *c && k < 780; c++) k += sicuro((char[]){*c, 0}, "-_.") ? snprintf(u + k, sizeof u - (size_t)k, "%c", *c) : snprintf(u + k, sizeof u - (size_t)k, "%%%02X", (unsigned char)*c);
   int h = consegna_file(PM_PORTA, u, "X-PLDMGR-Request: 1\r\nContent-Type: application/octet-stream\r\n", f, s.st_size, 60); close(f); if (h != 200) return dice(o, 409, h < 0 ? "pm_spento" : "pm_rifiuta"); rileggi(); t_f(o, "{\"fatto\":true}"); return 200;
 }
+/* Un gioco o un'app aperta ha la sua cartella in /mnt/sandbox; quelle NPXS sono pezzi del sistema, sempre lì. 1 sì, 0 no, -1 non si sa */
+static int qualcosa_aperto(void) {
+  char a[LUNGO]; DIR *d = percorso(a, sizeof a, "/mnt/sandbox") ? opendir(a) : NULL; if (!d) return -1; int r = 0;
+  for (struct dirent *e; (e = readdir(d));) { const char *n = e->d_name; r |= strlen(n) > 9 && n[9] == '_' && strspn(n, "ABCDEFGHIJKLMNOPQRSTUVWXYZ") == 4 && strspn(n + 4, "0123456789") == 5 && strncmp(n, "NPXS", 4); }
+  closedir(d); return r;
+}
+/* un errore dell'interfaccia di Payload Manager, detto con le nostre parole */
+static const char *pm_api(const char *verbo, const char *via, char **b, int secondi) {
+  size_t n; char x[40] = ""; *b = NULL; int h = domanda(PM_PORTA, verbo, via, "X-PLDMGR-Request: 1\r\n", "", b, &n, secondi); if (h < 0) return "pm_spento";
+  if (h == 200 && *b && *j_vuoti(*b) == '{') return NULL;
+  if (*b && *j_vuoti(*b) == '{') j_testo(j_vuoti(*b), "error", x, sizeof x);
+  free(*b); *b = NULL; return !strcmp(x, "api_disabled") ? "pm_api_spenta" : !strcmp(x, "not_installed") ? "pm_senza" : !strcmp(x, "launch_failed") ? "pm_non_parte" : h == 404 ? "pm_vecchio" : "pm_rifiuta";
+}
+#ifdef PC
+#define ASPETTO 8  /* secondi prima di arrendersi */
+#define REGGE 2    /* secondi in cui la copia nuova deve restare da sola in funzione */
+#else
+#define ASPETTO 75 /* ShadowMountPlus aspetta fino a un minuto che la copia di prima finisca */
+#define REGGE 4
+#endif
+/* Riavvia un programma: lo avvia Payload Manager, la copia nuova chiude quella di prima, e qui si guarda se è successo davvero.
+   Nessuna copia viene chiusa a forza. "fatto" vuol dire: ce n'è una, è partita adesso, e quella di prima non c'è più. */
+static int riavvia(const char *corpo, Testo *o) {
+  static pthread_mutex_t R = PTHREAD_MUTEX_INITIALIZER; char da[4], posto[100], cerco[120], x[160], u[600], *b; int64_t t[16], ultimo = 0; const char *e = NULL;
+  if (campo(corpo, "da", da, sizeof da) != 1 || (strcmp(da, "r") && strcmp(da, "l")) || campo(corpo, "posto", posto, sizeof posto) != 1 || !sicuro(posto, "-_.@+ ") || posto[0] == '.') return dice(o, 400, "percorso");
+  if (!si_riavvia(posto)) return dice(o, 409, "non_si_riavvia");
+  if (pthread_mutex_trylock(&R)) return dice(o, 409, "gia_riavvio");
+  int io = !strncasecmp(posto, "plancia", 7), n = nati(posto, t, 16); if (n < 0) e = "non_so"; else if (!n) e = "non_corre"; for (int i = 0; i < n; i++) if (t[i] > ultimo) ultimo = t[i];
+  pthread_mutex_lock(&Q); if (!e && (CORRE || SMETTO)) e = "lavoro_in_corso"; pthread_mutex_unlock(&Q); if (!e && (file_attivo() || rimuovi_attiva())) e = "lavoro_in_corso";
+  if (!e && !io) { int g = qualcosa_aperto(); if (g) e = g > 0 ? "gioco_aperto" : "non_so"; }
+  /* il nome della copia installata lo dice lui: non si conserva e non si inventa */
+  snprintf(cerco, sizeof cerco, "%s/%s", *da == 'r' ? "repo" : "local", posto); x[0] = 0;
+  if (!e) {
+    int k = snprintf(u, sizeof u, "/api/v1/status?id="); for (const char *c = posto; *c && *c != '@'; c++) k += sicuro((char[]){*c, 0}, "-_.") ? snprintf(u + k, sizeof u - (size_t)k, "%c", *c) : snprintf(u + k, sizeof u - (size_t)k, "%%%02X", (unsigned char)*c);
+    if (!(e = pm_api("GET", u, &b, 40))) {
+      const char *s = j_chiave(j_vuoti(b), "slots"); int trovato = 0;
+      if (s && *s == '[') for (s = j_vuoti(s + 1); *s == '{' && !trovato;) { const char *f = j_salta(s); if (!f) break; trovato = j_testo(s, "slot", x, sizeof x) && !strcmp(x, cerco); s = j_vuoti(f); if (*s == ',') s = j_vuoti(s + 1); }
+      free(b); if (!trovato) e = "pm_senza";
+    }
+  }
+  if (!e) {
+    int k = snprintf(u, sizeof u, "/api/v1/launch?slot="); for (const char *c = x; *c; c++) k += sicuro((char[]){*c, 0}, "-_.") ? snprintf(u + k, sizeof u - (size_t)k, "%c", *c) : snprintf(u + k, sizeof u - (size_t)k, "%%%02X", (unsigned char)*c);
+    if (!(e = pm_api("POST", u, &b, 40))) free(b);
+  }
+  const char *esito = "io"; /* Plancia non può guardare la propria sostituzione: lo fa la pagina, quando risponde quella nuova */
+  if (!e && !io) {
+    int regge = 0, nuove = 0, vecchie = n, vuoto = 0; esito = NULL;
+    for (int i = 0; i < ASPETTO * 2 && !esito && !SMETTO; i++) {
+      usleep(500000); if ((n = nati(posto, t, 16)) < 0) continue;
+      nuove = vecchie = 0; for (int k = 0; k < n; k++) *(t[k] > ultimo ? &nuove : &vecchie) += 1;
+      regge = nuove == 1 && !vecchie ? regge + 1 : 0; vuoto = n ? 0 : vuoto + 1;
+      if (regge >= REGGE * 2) esito = "fatto"; else if (vuoto >= 20) esito = "spento";
+    }
+    if (!esito) esito = nuove && vecchie ? "due" : nuove > 1 ? "due" : vecchie ? "resta" : nuove ? "fatto" : "spento";
+    riguarda();
+  }
+  pthread_mutex_unlock(&R); if (e) return dice(o, 409, e);
+  t_f(o, "{\"esito\":\"%s\"}", esito); return 200;
+}
 /* --- le richieste della pagina --- */
 static int coda(Testo *o) {
   pthread_mutex_lock(&Q); if (PERSA) salva(); t_f(o, "{\"v\":%.0f,\"serie\":\"" SERIE "\",\"salvata\":%s,\"coda\":[", VELOCE, PERSA ? "false" : "true");
@@ -264,5 +324,6 @@ int prendi_servi(const char *verbo, const char *corpo, const char *via, Testo *o
   if (!strcmp(verbo, "catalogo")) return pm("GET", "/repository_payloads", o, 30);
   if (!strcmp(verbo, "installa")) return installa(corpo, o);
   if (!strcmp(verbo, "in_pm")) return in_pm(via, o);
+  if (!strcmp(verbo, "riavvia")) return riavvia(corpo, o);
   return 0;
 }

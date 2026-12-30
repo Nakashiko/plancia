@@ -1,5 +1,5 @@
 /* Plancia, modulo per PS5. Copyright 2026. GPL-3.0-or-later (usa parti di ps5-payload-sdk).
-   Serve una pagina e un JSON sulla rete di casa. Va su Internet solo per quello che si chiede da Scarica (prendi.c, rete.c). Scrive solo la sua icona (riquadro.c) e quello che si chiede da Spazio (rimuovi.c), da File (file.c) e da Scarica. */
+   Serve una pagina e un JSON sulla rete di casa. Va su Internet solo per quello che si chiede da Scarica (prendi.c, rete.c). Scrive solo la sua icona (riquadro.c), la nota delle versioni dei giochi (diagnosi.c) e quello che si chiede da Spazio (rimuovi.c), da File (file.c) e da Scarica. */
 #include "lettore.h"
 #include "rete.h"
 #include <arpa/inet.h>
@@ -61,14 +61,16 @@ static void *lavora(void *x) {
     if (!RILEGGI && !BASTA) { struct timespec f; clock_gettime(CLOCK_REALTIME, &f); f.tv_sec += VIVO; pthread_cond_timedwait(&C, &M, &f); }
     tutto = RILEGGI; RILEGGI = 0; pthread_mutex_unlock(&M); if (BASTA) break;
     /* tra una lettura e l'altra guarda solo quello che cambia da solo, e solo se qualcuno ha la pagina aperta */
-    if (!tutto) { if (c.t && time(NULL) - CHIESTA < 90) { leggi_porte(&c); leggi_vivo(&c); pubblica(&c); } continue; }
+    if (!tutto) { if (c.t && time(NULL) - CHIESTA < 90) { leggi_porte(&c); int nuovo = leggi_vivo(&c); pubblica(&c); if (nuovo) RILEGGI = 1; } continue; }
     console_libera(&c); leggi_console(&c); if (!c.t) { sleep(2); RILEGGI = 1; continue; }
+    versioni_ricorda(&c);
     snprintf(c.indirizzo, sizeof c.indirizzo, "%.31s", IP);
     c.misura = 1; pubblica(&c); leggi_programmi(&c); file_titoli(&c); leggi_vivo(&c); c.misura = c.n > 0; pubblica(&c);
     for (int i = 0; i < c.n && !BASTA; i++) { misura_titolo(&c, i, &BASTA); c.misura = i + 1 < c.n; pubblica(&c); }
   }
   console_libera(&c); return NULL;
 }
+void riguarda(void) { pthread_mutex_lock(&M); pthread_cond_signal(&C); pthread_mutex_unlock(&M); }
 void rileggi(void) { pthread_mutex_lock(&M); RILEGGI = 1; pthread_cond_signal(&C); pthread_mutex_unlock(&M); }
 /* --- immagini: gli sfondi sono 4K e le icone pesano mezzo mega; le spedisce ridotte. Tipi: s = sfondo a 960, v = velo a 320 per la TV, m = icona piccola, con la sua trasparenza --- */
 static void pezzo(Testo *t, const char *tipo, const uint8_t *d, uint32_t n) { uint8_t b[4] = {n >> 24, n >> 16, n >> 8, n}; t_piu(t, b, 4); size_t da = t->n; t_piu(t, tipo, 4); if (n) t_piu(t, d, n); if (t->rotto) return; uint32_t k = (uint32_t)crc32(0, (const Bytef *)t->s + da, n + 4); uint8_t e[4] = {k >> 24, k >> 16, k >> 8, k}; t_piu(t, e, 4); }
@@ -224,7 +226,7 @@ int main(int n, char **v) {
 #else
   enum { SULLA_TV = 1 };
 #endif
-  int porta = PORTA; (void)n; (void)v; signal(SIGPIPE, SIG_IGN);
+  int porta = PORTA; (void)n; (void)v; signal(SIGPIPE, SIG_IGN); NATO = (int64_t)time(NULL);
 #ifdef PC
   for (int i = 1; i + 1 < n; i += 2) { if (!strcmp(v[i], "--radice")) snprintf(RADICE, sizeof RADICE, "%s", v[i + 1]); else if (!strcmp(v[i], "--porta")) porta = atoi(v[i + 1]); else if (!strcmp(v[i], "--sm")) SM_PORTA = atoi(v[i + 1]); else if (!strcmp(v[i], "--pm")) PM_PORTA = atoi(v[i + 1]); else if (!strcmp(v[i], "--devia")) RETE_DEVIA = v[i + 1]; else if (!strcmp(v[i], "--negozio-chiave")) NEGOZIO_CHIAVE = v[i + 1]; else if (!strcmp(v[i], "--radice-rete")) RETE_RADICE = v[i + 1]; else if (!strcmp(v[i], "--lontano")) LONTANO = atoi(v[i + 1]); else if (!strcmp(v[i], "--tv")) SULLA_TV = atoi(v[i + 1]); else if (!strcmp(v[i], "--libero")) FINTO_LIBERO = atoll(v[i + 1]); else if (!strcmp(v[i], "--totale")) FINTO_TOTALE = atoll(v[i + 1]); else if (!strcmp(v[i], "--fw")) FINTO_FW = (uint32_t)strtoul(v[i + 1], NULL, 16); }
 #else

@@ -11,8 +11,8 @@ fai() { local n=$1; shift; timeout 300 "$@" > "$W/$n.txt" 2>&1; echo $? > "$W/$n
 case ${1:-} in
 module)
   P=$PWD/out/plancia-pc; "$PY" prove/finta.py "$W/case" > /dev/null || exit 1
-  for t in file guarda scambio prendi negozio; do fai $t "$PY" prove/prova_$t.py "$P" & done; fai modulo "$PY" prove/prova_modulo.py "$P" "$W/case" & wait
-  for t in file guarda scambio prendi negozio modulo; do esito $t; done
+  for t in file guarda scambio prendi negozio riavvia; do fai $t "$PY" prove/prova_$t.py "$P" & done; fai modulo "$PY" prove/prova_modulo.py "$P" "$W/case" & wait
+  for t in file guarda scambio prendi negozio riavvia modulo; do esito $t; done
   bash prove/prova_simboli.sh || MALE=1 ;;
 pages)
   "$PY" web/cuci.py "$W/q.html" http://versioni.prova:9191 && "$PY" web/cuci.py "$W/v.html" || exit 1; E=prove/esempio.json
@@ -20,8 +20,8 @@ pages)
   # three or four at a time: each opens its own browser
   pag conti prova_conti_pagina "$W/q.html" & pag fermi prova_fermi_pagina "$W/q.html" "$W/q-tv.html" & pag crash prova_crash_pagina "$W/q.html" "$W/q-tv.html" & pag tv prova_tv "$W/v-tv.html" $E & wait
   pag scarica_pagina prova_scarica_pagina "$W/q.html" "$W/q-tv.html" $E & pag file_pagina prova_file_pagina "$W/q.html" "$W/q-tv.html" $E & pag grafica prova_grafica "$W/v.html" "$W/v-tv.html" $E & wait
-  pag guarda_pagina prova_guarda_pagina "$W/q.html" "$W/q-tv.html" $E & pag scambio_pagina prova_scambio_pagina "$W/q.html" "$W/q-tv.html" $E & wait
-  for t in conti fermi crash tv scarica_pagina file_pagina grafica guarda_pagina scambio_pagina; do esito $t; done ;;
+  pag guarda_pagina prova_guarda_pagina "$W/q.html" "$W/q-tv.html" $E & pag scambio_pagina prova_scambio_pagina "$W/q.html" "$W/q-tv.html" $E & pag riavvia_pagina prova_riavvia_pagina "$W/v.html" "$W/v-tv.html" & wait
+  for t in conti fermi crash tv scarica_pagina file_pagina grafica guarda_pagina scambio_pagina riavvia_pagina; do esito $t; done ;;
 *) echo "usage: ./test.sh module|pages"; exit 2 ;;
 esac
 exit $MALE
