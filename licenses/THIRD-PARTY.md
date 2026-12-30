@@ -8,7 +8,7 @@
 | [stb_image](https://github.com/nothings/stb) | `terzi/stb_image.h` | MIT or public domain, see `terzi/LICENSE` |
 | [TweetNaCl](https://tweetnacl.cr.yp.to) | `src/firma.c` follows its arithmetic | public domain |
 | Mozilla's list of certificate authorities, from [curl](https://curl.se/docs/caextract.html) | `terzi/cacert.pem` | MPL-2.0 |
-| [Mona Sans](https://github.com/github/mona-sans) and [Hubot Sans](https://github.com/github/hubot-sans), reduced and renamed | `web/*.woff2` | OFL-1.1, see `OFL-1.1-fonts.txt` |
+| [Mona Sans](https://github.com/github/mona-sans), reduced and renamed | `web/*.woff2` | OFL-1.1, see `OFL-1.1-fonts.txt` |
 
 Read while Plancia runs, not included here:
 

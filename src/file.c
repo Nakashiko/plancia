@@ -1,4 +1,4 @@
-/* Il gestore file: sfoglia, pesa, crea, rinomina, copia, sposta, elimina. Non mostra mai il contenuto di un file. Lo scambio con telefono e PC sta in scambio.c.
+/* Il gestore file: sfoglia, pesa, crea, rinomina, copia, sposta, elimina. Lo scambio con telefono e PC sta in scambio.c, la ricerca e le anteprime in guarda.c.
    Si scrive solo in /data e sui dischi collegati, mai nei file di sistema, nei programmi di servizio o al posto di un'app installata. Ogni richiesta è ricontrollata qui.
    Dalla TV si usa subito; da fuori serve una chiave, che si ottiene una volta col codice mostrato sulla TV. Eliminare chiede sempre un codice suo. */
 #include "file.h"
@@ -51,7 +51,7 @@ int servizio(const char *p) {
   for (int i = 0; i < 6; i++) if (sotto(p, S[i])) return 1;
   return !strncmp(p, "/mnt/ext", 8) && p[8] && sotto(p + 9, "/user");
 }
-static int montato(const char *p, size_t l) { /* un disco scollegato lascia la sua cartella vuota: lì non si scrive */
+int montato(const char *p, size_t l) { /* un disco scollegato lascia la sua cartella vuota: lì non si scrive */
   char r[LUNGO], a[LUNGO]; struct stat s, m; snprintf(r, sizeof r, "%.*s", (int)l, p); if (!percorso(a, sizeof a, r) || stat(a, &s) || !S_ISDIR(s.st_mode)) return 0;
   if (l != 9) return 1;
 #ifdef PC
@@ -66,7 +66,6 @@ static int diretta(const char *p, size_t l) {
   if (percorso(a, sizeof a, p) && (y = realpath(a, NULL))) { size_t n = strlen(x); ok = !strncmp(x, y, n) && uguale(y + n, p + l); free(y); }
   free(x); return ok;
 }
-typedef struct { Origine o[256]; int n; } Origini;
 const char *cartella_ok(const char *p) { /* ci si può mettere qualcosa dentro? */
   size_t l; char a[LUNGO]; struct stat s; if (!pulita(p)) return "percorso"; if (zona(p, &l) != 2) return "sistema"; if (servizio(p)) return "protetto"; if (!montato(p, l)) return "scollegato";
   if (!percorso(a, sizeof a, p) || (p[l] ? lstat(a, &s) : stat(a, &s))) return "sparito"; /* la radice stessa può essere un collegamento, fatto dalla PS5 */
@@ -86,7 +85,7 @@ static const char *voce_ok(const char *p, const Origini *o) { /* si può rinomin
   if (o->n < 0) return "incerto";
   return rapporto(o, p, &id) == 1 ? "installata" : NULL;
 }
-static Origini *leggi_origini(void) { Origini *o = calloc(1, sizeof *o); if (o) o->n = origini(o->o, 256); return o; }
+Origini *leggi_origini(void) { Origini *o = calloc(1, sizeof *o); if (o) o->n = origini(o->o, 256); return o; }
 int nome_ok(const char *n) { /* un nome nuovo che vada bene anche su exFAT */
   size_t l = strlen(n); if (!l || l > 200 || n[0] == ' ' || n[l - 1] == ' ' || n[l - 1] == '.') return 0;
   for (const char *c = n; *c; c++) if ((unsigned char)*c < 32 || *c == 127 || strchr("/\\:*?\"<>|", *c)) return 0;
@@ -144,7 +143,8 @@ static void *bilancia(void *z) {
   }
   pthread_mutex_lock(&M); FILI--; pthread_mutex_unlock(&M); return NULL;
 }
-static int filo(void *(*f)(void *)) { pthread_t p; pthread_attr_t a; pthread_attr_init(&a); pthread_attr_setstacksize(&a, 2 << 20); pthread_attr_setdetachstate(&a, PTHREAD_CREATE_DETACHED); pthread_mutex_lock(&M); FILI++; pthread_mutex_unlock(&M); int e = pthread_create(&p, &a, f, NULL); if (e) { pthread_mutex_lock(&M); FILI--; pthread_mutex_unlock(&M); } return e; }
+void filo_fine(void) { pthread_mutex_lock(&M); FILI--; pthread_mutex_unlock(&M); }
+int filo(void *(*f)(void *)) { pthread_t p; pthread_attr_t a; pthread_attr_init(&a); pthread_attr_setstacksize(&a, 2 << 20); pthread_attr_setdetachstate(&a, PTHREAD_CREATE_DETACHED); pthread_mutex_lock(&M); FILI++; pthread_mutex_unlock(&M); int e = pthread_create(&p, &a, f, NULL); if (e) { pthread_mutex_lock(&M); FILI--; pthread_mutex_unlock(&M); } return e; }
 /* --- i nomi delle app, per dire di chi è una cartella e per riconoscere gli avanzi --- */
 static struct { char id[10], nome[200], segno[64]; } *NOTI; static int NNOTI;
 static void segno(const char *s, char *o, size_t m) { size_t n = 0; for (; *s && n + 1 < m; s++) { char c = *s >= 'A' && *s <= 'Z' ? (char)(*s + 32) : *s; if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) o[n++] = c; } o[n] = 0; }
@@ -285,6 +285,12 @@ static int abbina(const char *c, Testo *o) {
 }
 int file_chiave(const char *k) { int r = 0; if (strlen(k) == 32) { pthread_mutex_lock(&M); for (int i = 0; i < 16; i++) r |= !strcmp(CHIAVI[i], k); pthread_mutex_unlock(&M); } return r; }
 /* --- elenco --- */
+/* una voce, senza le graffe: nome, tipo, peso, data, di che app è e perché non si tocca */
+void voce(Testo *o, const char *v, int c, int64_t b, int parz, int64_t t, int scrivi, const Origini *og) {
+  const char *n = strrchr(v, '/') + 1, *id; t_f(o, "\"n\":"); t_js(o, n); t_f(o, ",\"c\":%d,\"b\":%lld,\"t\":%lld", c, (long long)b, (long long)t); if (parz) t_f(o, ",\"p\":1");
+  int r = og->n > 0 ? rapporto(og, v, &id) : 0; if (r == 1) { t_f(o, ",\"id\":\"%s\",\"app\":", id); nome_app(id, o); }
+  const char *f = !torna(n) ? "nome" : !scrivi ? "sistema" : r == 1 ? "installata" : servizio(v) ? "protetto" : uguale(v, "/data/homebrew") ? "contenitore" : NULL; if (f) t_f(o, ",\"k\":\"%s\"", f);
+}
 static void posti(Testo *o, const Origini *og) { /* la prima schermata: i dischi, il sistema, gli avanzi */
   t_f(o, "{\"via\":\"\",\"scrivi\":false,\"posti\":["); int q = 0; char v[24], a[LUNGO]; int64_t l, t;
   for (int i = 0; i < 22; i++) {
@@ -312,10 +318,7 @@ static int elenca(const char *via, int da, Testo *o) { /* da: quante voci saltar
     if (viste++ < da) continue;
     if (q >= MAX_VOCI) { resto++; continue; }
     dir = S_ISDIR(s.st_mode) ? 1 : S_ISREG(s.st_mode) ? 0 : 2; if (dir == 1) { pthread_mutex_lock(&M); int c = misura && peso(v, &b, &parz); pthread_mutex_unlock(&M); if (!c) b = -1, manca |= misura; } else b = s.st_size;
-    t_f(o, "%s{\"n\":", q++ ? "," : ""); t_js(o, z + i); t_f(o, ",\"c\":%d,\"b\":%lld,\"t\":%lld", dir, (long long)b, (long long)s.st_mtime); if (parz) t_f(o, ",\"p\":1");
-    int r = og->n > 0 ? rapporto(og, v, &id) : 0; if (r == 1) { t_f(o, ",\"id\":\"%s\",\"app\":", id); nome_app(id, o); }
-    const char *f = !torna(z + i) ? "nome" : !scrivi ? "sistema" : r == 1 ? "installata" : servizio(v) ? "protetto" : uguale(v, "/data/homebrew") ? "contenitore" : NULL; if (f) t_f(o, ",\"k\":\"%s\"", f);
-    t_f(o, "}");
+    t_f(o, "%s{", q++ ? "," : ""); voce(o, v, dir, b, parz, s.st_mtime, scrivi, og); t_f(o, "}");
   }
   t_f(o, "],\"resto\":%d,\"pesa\":%s}", resto, manca ? "true" : "false"); free(z); free(og); return 200;
 }
@@ -343,7 +346,7 @@ int file_servi(const char *verbo, const char *corpo, const char *chiave, int sul
   if (!strcmp(verbo, "elenco")) { char d[12]; int k = campo(corpo, "da", d, sizeof d); if (k < 0 || strspn(d, "0123456789") != strlen(d) || strlen(d) > 7) return dice(o, 400, "percorso"); return elenca(via, atoi(d), o); }
   if (!strcmp(verbo, "lavoro")) return stato(o);
   if (!strcmp(verbo, "ferma")) { FERMA = 1; return stato(o); }
-  int sc = scambio_servi(verbo, corpo, via, o); if (sc) return sc; if ((sc = prendi_servi(verbo, corpo, via, o))) return sc;
+  int sc = scambio_servi(verbo, corpo, via, o); if (sc) return sc; if ((sc = prendi_servi(verbo, corpo, via, o)) || (sc = guarda_servi(verbo, corpo, via, o))) return sc;
   int copio = !strcmp(verbo, "copia"), sposto = !strcmp(verbo, "sposta"), nomino = !strcmp(verbo, "rinomina"), creo = !strcmp(verbo, "cartella"), butto = !strcmp(verbo, "elimina"); if (!copio && !sposto && !nomino && !creo && !butto) return dice(o, 404, "sconosciuto");
   if (file_attivo()) return dice(o, 409, "occupato");
   if (creo) { if ((e = cartella_ok(via))) return dice(o, 409, e); if (!nome_ok(a) || !unisci(x, via, a) || !torna(a)) return dice(o, 409, "nome"); if (servizio(x)) return dice(o, 409, "protetto"); if (c_e(x)) return dice(o, 409, "esiste"); if (!percorso(r1, sizeof r1, x) || mkdir(r1, 0777)) return dice(o, 409, perche(errno)); (void)!chmod(r1, 0777); t_f(o, "{\"fatto\":"); t_js(o, x); t_f(o, "}"); return 200; }
@@ -390,7 +393,7 @@ int file_servi(const char *verbo, const char *corpo, const char *chiave, int sul
 }
 /* alla chiusura: una copia si ferma e si pulisce da sola, un'eliminazione confermata finisce */
 void file_chiudi(void) {
-  pthread_mutex_lock(&M); CHIUDO = 1; if (L.tipo != 'e') FERMA = 1; LASCIA = 1; pthread_mutex_unlock(&M); scambio_chiudi();
+  pthread_mutex_lock(&M); CHIUDO = 1; if (L.tipo != 'e') FERMA = 1; LASCIA = 1; pthread_mutex_unlock(&M); guarda_ferma(); scambio_chiudi();
   for (int i = 0; i < 6000; i++) { pthread_mutex_lock(&M); int n = FILI; pthread_mutex_unlock(&M); if (!n) break; usleep(50000); }
-  dimentica(); pthread_mutex_lock(&M); free(NOTI); NOTI = NULL; NNOTI = 0; pthread_mutex_unlock(&M);
+  guarda_fine(); dimentica(); pthread_mutex_lock(&M); free(NOTI); NOTI = NULL; NNOTI = 0; pthread_mutex_unlock(&M);
 }

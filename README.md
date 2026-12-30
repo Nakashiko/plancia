@@ -10,10 +10,10 @@ English and Italian. *[Leggimi in italiano](docs/LEGGIMI.it.md)*
 
 - **Status**: what is running, free space, what needs attention. On the TV, a QR code opens Plancia on your phone.
 - **Space**: every game and app with its real size, updates and add-ons included. See what has been idle for months, select several titles to know how much they would free, and remove them one at a time, each after confirming.
-- **Files**: a file manager for internal storage and drives, with copy, move, rename and delete. From a phone or computer you can also send and receive files; interrupted transfers resume.
+- **Files**: a file manager for internal storage and drives, with copy, move, rename and delete. Search by name through every subfolder, sort by type, and look at pictures and text files without downloading them. From a phone or computer you can also send and receive files; interrupted transfers resume.
 - **Download**: one list with the apps of the [ProsperoStore](https://prosperostore.net) community catalogue and the payloads offered by Payload Manager. You can also paste the link of a GitHub project or a file. Downloads queue up, resume after a power cut and are checked against the author's SHA-256 when there is one.
-- **Versions**: which version of each game and payload you have.
-- **Diagnosis**: the console's recent errors, explained in plain words. See which games crashed and when, across the whole error log, and download a report to ask for help: games are numbered unless you choose to name them, and accounts, network addresses and times stay out.
+- **Versions**: one list for games, homebrew apps and payloads, wherever they came from, with the version you really have. For homebrew, open Download once and Plancia compares it with the community catalogue. If a payload is an installer that has not been run yet, it says so.
+- **Diagnosis**: the console's recent errors day by day, explained in plain words. See which games crashed and when, across the whole error log, and download a report to ask for help: games are numbered unless you choose to name them, and accounts, network addresses and times stay out.
 
 | Space | Diagnosis |
 | --- | --- |

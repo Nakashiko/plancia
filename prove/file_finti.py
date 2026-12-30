@@ -21,6 +21,22 @@ class Finti:
                 s.giri+=1; s.lav.update(fase=2,fatte=0,fatti=min(s.lav['totale'],s.lav['totale']*s.giri//s.giri_tot))
                 if s.giri>=s.giri_tot: s.finisci()
             return 200,s.lav
+        if verbo=='cerca':
+            if not q.get('q','').strip(' *'): return 400,{'errore':'vuota'}
+            f=lambda x:x.lower().replace('à','a'); w=f(q['q']).replace('*',' ').split(); s.num=getattr(s,'num',0)+1; s.tr=[p for p in s.t if p.startswith((v or '')+'/') and (v or not p.startswith('/system')) and all(k in f(p.rsplit('/',1)[1]) for k in w)][:500]; s.passi=0; s.fermo=False; return 202,{'numero':s.num}
+        if verbo=='smetti': s.fermo=True; return 200,{}
+        if verbo=='cercando':
+            if int(q['numero'])!=s.num: return 410,{'errore':'scaduta'}
+            s.passi+=1; fino=len(s.tr) if s.passi>=getattr(s,'giri_cerca',2) else min(s.passi,len(s.tr)); fase=4 if s.fermo else 3 if s.passi>=getattr(s,'giri_cerca',2) and len(s.tr)==500 else 2 if s.passi>=getattr(s,'giri_cerca',2) else 1; o=[]
+            for p in s.tr[int(q['da']):fino]:
+                x={'via':p,'n':p.rsplit('/',1)[1],'c':s.t[p] if s.t[p]<3 else 0,'b':-1 if s.t[p]==1 else s.t[p],'t':1798500000}; k=s.blocco(p)
+                if k: x['k']=k
+                o.append(x)
+            return 200,{'fase':fase,'viste':s.passi*1500,'salti':0,'voci':o}
+        if verbo=='leggi':
+            b=s.dati.get(v,b'x=1\n'); 
+            if b'\0' in b: return 409,{'errore':'non_testo'}
+            da=max(0,len(b)-60) if 'coda' in q else int(q.get('da') or 0); f=min(len(b),da+60); return 200,{'b':len(b),'da':da,'fine':f,'testo':b[da:f].decode()}
         if verbo=='ferma': s.lav['fase']=7; return 200,s.lav
         if verbo=='elenco':
             if not v: return 200,{'via':'','scrivi':False,'posti':[{'n':'/data','scrivi':True,'libero':289*G,'totale':825*G},{'n':'/mnt/usb0','scrivi':True,'libero':40*G,'totale':58*G},{'n':'/system','scrivi':False,'libero':0,'totale':G}],'avanzi':[{'via':'/data/vecchiaapp','tipo':'r','di':'Vecchia App'}] if '/data/vecchiaapp' in s.t else []}

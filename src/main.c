@@ -143,6 +143,12 @@ static void servi(int s) {
       char st[24]; snprintf(st, sizeof st, "%d Plancia", e); if (o.rotto || !o.s) no(s, "500 Internal Server Error"); else rispondi(s, st, "application/json; charset=utf-8", o.s, o.n, 0, 0);
       free(o.s);
     }
+    else if (!strcmp(v, "/api/file/immagine")) { /* da guardare nella pagina: i byte, non un JSON */
+      char *b = corpo(s, r, n), k[40]; if (!b) { no(s, "400 Bad Request"); return; } preso(r, "X-Chiave", k, sizeof k);
+      Testo o = {0}; const char *tipo; int e = guarda_immagine(b, k, dalla_tv(s), &o, &tipo); char st[24]; snprintf(st, sizeof st, "%d Plancia", e); free(b);
+      if (o.rotto || !o.s) no(s, "500 Internal Server Error"); else rispondi(s, st, tipo ? tipo : "application/json; charset=utf-8", o.s, o.n, 0, 0);
+      free(o.s);
+    }
     else if (!strncmp(v, "/api/file/", 10)) {
       char *b = corpo(s, r, n), k[40] = ""; if (!b) { no(s, "400 Bad Request"); return; } const char *h = testata(r, "X-Chiave"); if (h) snprintf(k, sizeof k, "%.*s", (int)strcspn(h, "\r"), h);
       Testo o = {0}; int e = file_servi(v + 10, b, k, dalla_tv(s), &o); char st[24]; snprintf(st, sizeof st, "%d Plancia", e); free(b);

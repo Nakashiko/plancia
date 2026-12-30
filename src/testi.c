@@ -8,6 +8,8 @@ void t_piu(Testo *t, const void *s, size_t n) {
   if (t->n + n + 1 > t->c) { size_t c = (t->n + n + 1) * 2; char *p = realloc(t->s, c); if (!p) { t->rotto = 1; return; } t->s = p; t->c = c; }
   memcpy(t->s + t->n, s, n); t->n += n; t->s[t->n] = 0;
 }
+static size_t utf8(const uint8_t *p);
+int utf8_tutto(const char *s) { for (const uint8_t *p = (const uint8_t *)s; *p;) { size_t n = utf8(p); if (!n) return 0; p += n; } return 1; }
 void t_f(Testo *t, const char *f, ...) { char b[1024]; va_list a; va_start(a, f); int n = vsnprintf(b, sizeof b, f, a); va_end(a); if (n < 0 || (size_t)n >= sizeof b) { t->rotto = 1; return; } t_piu(t, b, (size_t)n); }
 static size_t utf8(const uint8_t *p) { /* lunghezza di un carattere valido, 0 se non lo è */
   if (p[0] < 0x80) return 1;

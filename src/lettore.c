@@ -230,6 +230,13 @@ static int numero(const char *s, int n) {
 }
 static void copia(char *o, size_t m, const char *s, int n) { if (n < 0) n = 0; if ((size_t)n >= m) n = (int)m - 1; memcpy(o, s, (size_t)n); o[n] = 0; }
 /* due modi in cui un programma dichiara la sua versione: "nome-version:1.2.3" e "titleName": "Nome v1.2.3" (la scheda dell'app che installa) */
+/* il codice dell'app sta nella stessa scheda, poco prima o poco dopo il nome */
+static int codice_app(const char *b, int n, char *o) {
+  static const char I[] = "\"titleId\""; int k = 0; if (n < 9 || memcmp(b, I, 9)) return 0;
+  for (k = 9; k < n && k < 20 && (b[k] == ' ' || b[k] == ':'); k++);
+  if (k + 11 > n || b[k] != '"' || b[k + 10] != '"') return 0;
+  copia(o, 10, b + k + 1, 9); if (codice(o)) return 1; o[0] = 0; return 0;
+}
 /* se tocca la fine del blocco letto potrebbe essere tagliata: la si riprende col blocco dopo */
 static int dichiarata(const char *b, int n, int fine, Programma *p) {
   static const char A[] = "-version:", T[] = "\"titleName\"";
@@ -238,22 +245,26 @@ static int dichiarata(const char *b, int n, int fine, Programma *p) {
       int k = i, l = numero(b + i + 9, n - i - 9); while (k > 0 && i - k < 60 && (lettera(b[k - 1]) || cifra(b[k - 1]) || b[k - 1] == '-' || b[k - 1] == '_')) k--;
       if (l && i - k >= 2 && (fine || i + 9 + l < n)) { copia(p->segno, sizeof p->segno, b + k, i - k); copia(p->ver, sizeof p->ver, b + i + 9, l); return 1; }
     } else if (b[i] == '"' && n - i > 11 && !memcmp(b + i, T, 11)) {
+      if (!fine && n - i < 600) return 0;
       int k = i + 11; while (k < n && (b[k] == ' ' || b[k] == ':')) k++;
       if (k >= n || b[k++] != '"') continue;
       for (int j = k; j < n && j - k < 120 && b[j] != '"' && (unsigned char)b[j] >= 32; j++) {
         int v = b[j] == 'v' || b[j] == 'V', l; if (j == k || b[j - 1] != ' ' || !(l = numero(b + j + v, n - j - v)) || (!fine && j + v + l >= n)) continue;
-        copia(p->segno, sizeof p->segno, b + k, j - k - 1); copia(p->ver, sizeof p->ver, b + j + v, l); return 1;
+        copia(p->segno, sizeof p->segno, b + k, j - k - 1); copia(p->ver, sizeof p->ver, b + j + v, l); p->app[0] = 0;
+        for (int q = i; q >= 0 && i - q < 400 && !p->app[0]; q--) codice_app(b + q, n - q, p->app);
+        for (int q = i; q < n && q - i < 400 && !p->app[0]; q++) codice_app(b + q, n - q, p->app);
+        return 1;
       }
     }
   }
   return 0;
 }
 /* i file grandi si rileggono solo se cambiano */
-static struct { char file[160], segno[64], ver[40]; int64_t peso, data; int trovata; } VISTI[MAX_PROG]; static int NVISTI;
+static struct { char file[160], segno[64], ver[40], app[10]; int64_t peso, data; int trovata; } VISTI[MAX_PROG]; static int NVISTI;
 static int nel_file(const char *p, Programma *g) {
-  enum { PEZZO = 1 << 16, CODA = 256 }; struct stat s; if (stat(p, &s) || !S_ISREG(s.st_mode)) return 0;
+  enum { PEZZO = 1 << 16, CODA = 1024 }; struct stat s; if (stat(p, &s) || !S_ISREG(s.st_mode)) return 0;
   int k = 0; while (k < NVISTI && strcmp(VISTI[k].file, g->file)) k++;
-  if (k < NVISTI && VISTI[k].peso == s.st_size && VISTI[k].data == (int64_t)s.st_mtime) { if (VISTI[k].trovata) { strcpy(g->segno, VISTI[k].segno); strcpy(g->ver, VISTI[k].ver); } return VISTI[k].trovata; }
+  if (k < NVISTI && VISTI[k].peso == s.st_size && VISTI[k].data == (int64_t)s.st_mtime) { if (VISTI[k].trovata) { strcpy(g->segno, VISTI[k].segno); strcpy(g->ver, VISTI[k].ver); strcpy(g->app, VISTI[k].app); } return VISTI[k].trovata; }
   int f = open(p, O_RDONLY), r = 0, giri = 0; if (f < 0) return 0;
   char *b = malloc(PEZZO + CODA); int c = 0; ssize_t l;
   while (b && !r && giri < 1024 && (l = read(f, b + c, PEZZO)) > 0) {
@@ -262,7 +273,7 @@ static int nel_file(const char *p, Programma *g) {
   if (b && !r) r = dichiarata(b, c, 1, g);
   free(b); close(f);
   if (k == NVISTI && NVISTI < MAX_PROG) NVISTI++;
-  if (k < NVISTI) { strcpy(VISTI[k].file, g->file); VISTI[k].peso = s.st_size; VISTI[k].data = (int64_t)s.st_mtime; VISTI[k].trovata = r; strcpy(VISTI[k].segno, r ? g->segno : ""); strcpy(VISTI[k].ver, r ? g->ver : ""); }
+  if (k < NVISTI) { strcpy(VISTI[k].file, g->file); VISTI[k].peso = s.st_size; VISTI[k].data = (int64_t)s.st_mtime; VISTI[k].trovata = r; strcpy(VISTI[k].segno, r ? g->segno : ""); strcpy(VISTI[k].ver, r ? g->ver : ""); strcpy(VISTI[k].app, r ? g->app : ""); }
   return r;
 }
 static int programma(const char *n) { const char *e = strrchr(n, '.'); return e && e != n && (!strcasecmp(e, ".elf") || !strcasecmp(e, ".bin") || !strcasecmp(e, ".js") || !strcasecmp(e, ".lua") || !strcasecmp(e, ".jar")); }
@@ -324,6 +335,7 @@ void console_json(const Console *c, Testo *t) {
   t_f(t, "],\"programmi\":[");
   for (int i = 0; i < c->np; i++) {
     const Programma *g = &c->p[i]; t_f(t, "%s{\"file\":", i ? "," : ""); t_js(t, g->file); t_f(t, ",\"nome\":"); t_js(t, g->nome); t_f(t, ",\"id\":"); t_js(t, g->id); t_f(t, ",\"segno\":"); t_js(t, g->segno); t_f(t, ",\"ver\":"); t_js(t, g->ver);
+    if (g->app[0]) t_f(t, ",\"app\":\"%s\"", g->app);
     t_f(t, ",\"da\":\"%c\",\"corre\":%d,\"letta\":\"%s\"}", g->da, g->corre, g->letta == 'c' ? "c" : g->letta == 'f' ? "f" : g->letta == 'n' ? "n" : "");
   }
   t_f(t, "]"); diagnosi_json(c, t); t_f(t, "}");

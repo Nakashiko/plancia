@@ -10,14 +10,14 @@ typedef struct {
 } Titolo;
 #define MAX_PROG 200
 /* un programma di Payload Manager: da dove viene (r catalogo, l caricato a mano, m il gestore stesso) e dove ho letto la versione (c scheda, f file, n nome del file) */
-typedef struct { char file[160], posto[100], nome[100], id[64], segno[64], ver[40], da, letta; int corre; } Programma; /* posto: la sua cartella; corre: 1 sì, 0 no, 2 non si può dire */
+typedef struct { char file[160], posto[100], nome[100], id[64], segno[64], ver[40], app[10], da, letta; int corre; } Programma; /* posto: la sua cartella; app: il codice dell'app che installa, se è un installatore; corre: 1 sì, 0 no, 2 non si può dire */
 #define MAX_ERRORI 400
 #define MAX_AVVIO 64
 typedef struct { char c[12], id[10], fw[8], n[160]; int64_t t; } Errore; /* codice, titolo, firmware di allora, nome del gioco, quando */
 typedef struct { char posto[100], nome[100], da; int corre, manca; } Avvio;  /* un programma dell'avvio automatico; manca: è in elenco ma il file non c'è */
 typedef struct { Titolo *t; Programma *p; int np; int n; int64_t libero, totale, letti; int db, misura, riquadro; char fw[12]; uint32_t fwn; int servizi[3];
   Errore *e; int ne, errori_letti; int64_t errori_data; Avvio a[MAX_AVVIO]; int na, avvio_letto, avvio_spento, avvio_attesa; char indirizzo[32]; } Console;
-#define VERSIONE "0.15"
+#define VERSIONE "0.17"
 extern char RADICE[512];                                   /* vuota sulla console; una cartella finta sul PC */
 uint8_t *leggi_file(const char *via, size_t max, size_t *n); /* dentro RADICE */
 void leggi_console(Console *c);                            /* tutto tranne i pesi */
@@ -48,6 +48,7 @@ int spazio_disco(const char *vero, int64_t *libero, int64_t *totale); /* 0 = let
 void file_titoli(const Console *c);
 int file_attivo(void);
 int file_servi(const char *verbo, const char *corpo, const char *chiave, int sulla_tv, Testo *o); /* lo stato HTTP */
+int guarda_immagine(const char *corpo, const char *chiave, int sulla_tv, Testo *o, const char **tipo); /* guarda.c: lo stato HTTP; tipo = NULL se la risposta è un JSON */
 int file_chiave(const char *chiave);                        /* è una chiave data col codice della TV? */
 void file_chiudi(void);
 int domanda(int porta, const char *verbo, const char *via, const char *extra, const char *corpo, char **o, size_t *n, int secondi); /* a un altro programma della console: lo stato HTTP, -1 = non risponde */

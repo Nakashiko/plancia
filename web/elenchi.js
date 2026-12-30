@@ -1,0 +1,26 @@
+/* elenco e dettagli: lo stesso meccanismo per tutte le schermate tranne File. Una voce ha: k chiave, g gruppo, t titolo, d a destra, img, det() i dettagli. Il primo pulsante dei dettagli è quello che fa la croce */
+const VISTA={},SC={},VO={},UH=new WeakMap,stretto=()=>innerWidth<=820&&!TV,qualeV=()=>$('main>section:not([hidden])').id,voceV=v=>(VO[v]||[]).find(x=>x.k==SC[v]),
+segnoE=x=>['i','az','fai','s','d'].filter(n=>x.dataset?.[n]!==undefined).map(n=>`[data-${n}="${CSS.escape(x.dataset[n])}"]`)[0]||(x.id?'#'+CSS.escape(x.id):x.href?`a[href="${CSS.escape(x.getAttribute('href'))}"]`:'');
+/* cambia il contenuto solo se è diverso, e rimette il fuoco e lo scorrimento dov'erano */
+function metti(e,h){if(UH.get(e)===h)return;UH.set(e,h);const a=document.activeElement,s=a!=e&&e.contains(a)?segnoE(a)||'*':'',y=e.scrollTop;e.innerHTML=h;e.scrollTop=y;if(s)(s!='*'&&e.querySelector(s)||e.closest('section')?.querySelector('.voce.sel'))?.focus({preventScroll:true})}
+const riga=x=>x.riga||`<button class="voce${x.img?' con':''}${x.presa?' presa':''}"${x.presa?' aria-pressed="true"':''} data-i="${esc(x.k)}">${x.img||''}<b>${x.t}</b><small${x.male?' class="male"':''}>${x.d||''}</small></button>`;
+function disegna(v){const s=$('#'+v),c=s.querySelector('.voci'),prima=(VO[v]||[]).findIndex(x=>x.k==SC[v]),l=VO[v]=VISTA[v]();if(!l.some(x=>x.k==SC[v]))SC[v]=l[Math.max(0,Math.min(prima,l.length-1))]?.k;let g;const y=c.scrollTop,k=SC[v],era=c.contains(document.activeElement)&&document.activeElement.matches('.voce');
+metti(c,l.map(x=>(x.g&&x.g!==g?`<h2>${g=x.g}</h2>`:'')+(x.capo||'')+riga(x)).join('')+(l.coda||''));c.scrollTop=y;/* rimettendo il fuoco sulla riga di prima la scelta nuova si perdeva */SC[v]=k;segnaV(v);if(era)c.querySelector('.voce.sel')?.focus({preventScroll:true});/* sulla TV un elenco arrivato dopo prende il fuoco rimasto sul titolo */else if(TV&&!RM&&l.length&&v==qualeV()&&document.activeElement.matches('body,h1'))scegli()}
+/* segna la voce scelta e ne mostra i dettagli */
+function segnaV(v){const s=$('#'+v),x=voceV(v),d=s.querySelector('.det');s.querySelectorAll('.voce').forEach(b=>{const q=b.dataset.i==SC[v];b.classList.toggle('sel',q);b.tabIndex=q?0:-1;q?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current')});if(d.dataset.di!=SC[v]){d.dataset.di=SC[v]||'';d.scrollTop=0}
+metti(d,`<button class="torna">‹ ${L('Indietro','Back')}</button>${x?x.det():''}`);x?.poi?.(d);dipingi();if(v==qualeV())piedeV()}
+function scegliV(v,k,su){SC[v]=k;segnaV(v);const b=$('#'+v+' .voce.sel');if(b&&su)b.scrollIntoView({block:'nearest'})}
+/* il fuoco sulla voce scelta; sul telefono non serve */
+function casaV(v=qualeV()){const b=$('#'+v+' .voce.sel');if(!b)return($('#'+v+' .bt')||$('#'+v+' h1')).focus({preventScroll:true});b.focus({preventScroll:true});b.scrollIntoView({block:'nearest'})}
+const primoV=v=>$(`#${v} .det .bt:not(:disabled)`);
+/* la barra in basso dice sempre cosa fanno i tasti, qui e adesso */
+const tz=(a,b,id='')=>b?`<span>${SEGNI[a]||`<kbd>${a}</kbd>`}<span${id?` id="${id}"`:''}>${b}</span></span>`:'';
+function piedeV(){$('#pf').textContent=rete=='spenta'?L('La PS5 non risponde','The PS5 is not answering'):D==VUOTA?L('Leggo la PS5','Reading the PS5'):L(`${it(D.libero)} GB liberi`,`${it(D.libero)} GB free`);const a=document.activeElement,f=$('#ft'),fa=h=>{if(UH.get(f)!=h){UH.set(f,h);f.innerHTML=h}};
+if(muta)return fa(tz('x',L('Conferma','Confirm'),'tx')+tz('↑↓',L('Cambia','Change')));if(RM)return fa(tz('x',a?.closest?.('#domanda')?L('Conferma','Confirm'):'','tx')+tz('o',RM.passo=='via'&&!RM.file?'':L('Indietro','Back'),'ti'));if(inF())return aggiornaF();
+const v=qualeV(),x=voceV(v),lista=a?.matches?.('.voce'),dett=a?.closest?.('.det');
+fa(tz('x',lista?primoV(v)?.textContent||'':a?.matches?.('input,select')?L('Cambia','Change'):a?.matches?.('button,a')?L('Apri','Open'):'','tx')+tz('o',utile()?L('Indietro','Back'):L('Chiudi','Close'),'ti')+(v=='spazio'&&lista&&G.some(g=>g[0]==x?.k&&puo(g))?tz('q',SCELTI.has(x.k)?L('Togli la scelta','Deselect'):L('Scegli','Select')):'')+(v=='scarica'?tz('t',L('Cerca','Search')):'')+(lista&&x&&leggibile($('#'+v+' .det'))?tz('→',L('Dettagli','Details')):''))}
+const leggibile=d=>d.scrollHeight>d.clientHeight+8||!!d.querySelector('.bt,a,select');
+document.addEventListener('focusin',e=>{const b=e.target.closest?.('.voce');if(b){const v=b.closest('section').id;if(SC[v]!=b.dataset.i)scegliV(v,b.dataset.i)}if(!RM)piedeV()});
+/* clic e dito scelgono; croce e Invio, sulla voce già scelta, fanno la sua azione */
+document.addEventListener('click',e=>{const t=e.target.closest?.('.torna'),b=e.target.closest?.('.voce,.nastro [data-i]'),z=e.target.closest?.('[data-az]');if(t){t.closest('section').classList.remove('aperto');return}if(z){azS=z.dataset.az;const i=azS.indexOf(':');return AZ[azS.slice(0,i)](azS.slice(i+1),z)}
+const f=e.target.closest?.('[data-fai]');if(f)return voceV(f.closest('section').id)?.fai?.(f,f.dataset.fai);if(!b)return;const v=b.closest('section').id,k=b.dataset.i;if(v=='spazio'&&PIU&&e.detail)return prendiV(k);scegliV(v,k,1);if(!b.matches('.voce'))return;if(stretto()){$('#'+v).classList.add('aperto');$('#'+v+' .det').scrollTop=0}else if(!e.detail)primoV(v)?.click()});

@@ -11,16 +11,17 @@ fai() { local n=$1; shift; timeout 300 "$@" > "$W/$n.txt" 2>&1; echo $? > "$W/$n
 case ${1:-} in
 module)
   P=$PWD/out/plancia-pc; "$PY" prove/finta.py "$W/case" > /dev/null || exit 1
-  for t in file scambio prendi negozio; do fai $t "$PY" prove/prova_$t.py "$P" & done; fai modulo "$PY" prove/prova_modulo.py "$P" "$W/case" & wait
-  for t in file scambio prendi negozio modulo; do esito $t; done
+  for t in file guarda scambio prendi negozio; do fai $t "$PY" prove/prova_$t.py "$P" & done; fai modulo "$PY" prove/prova_modulo.py "$P" "$W/case" & wait
+  for t in file guarda scambio prendi negozio modulo; do esito $t; done
   bash prove/prova_simboli.sh || MALE=1 ;;
 pages)
   "$PY" web/cuci.py "$W/q.html" http://versioni.prova:9191 && "$PY" web/cuci.py "$W/v.html" || exit 1; E=prove/esempio.json
-  fai conti "$PY" -X utf8 prove/prova_conti_pagina.py "$W/q.html"; esito conti
-  fai fermi "$PY" -X utf8 prove/prova_fermi_pagina.py "$W/q.html" "$W/q-tv.html"; esito fermi
-  fai crash "$PY" -X utf8 prove/prova_crash_pagina.py "$W/q.html" "$W/q-tv.html"; esito crash
-  for t in scarica file scambio; do fai ${t}_pagina "$PY" -X utf8 prove/prova_${t}_pagina.py "$W/q.html" "$W/q-tv.html" $E; esito ${t}_pagina; done
-  fai tv "$PY" -X utf8 prove/prova_tv.py "$W/v-tv.html" $E; esito tv ;;
+  pag() { local n=$1 f=$2; shift 2; fai "$n" "$PY" -X utf8 "prove/$f.py" "$@"; }
+  # three or four at a time: each opens its own browser
+  pag conti prova_conti_pagina "$W/q.html" & pag fermi prova_fermi_pagina "$W/q.html" "$W/q-tv.html" & pag crash prova_crash_pagina "$W/q.html" "$W/q-tv.html" & pag tv prova_tv "$W/v-tv.html" $E & wait
+  pag scarica_pagina prova_scarica_pagina "$W/q.html" "$W/q-tv.html" $E & pag file_pagina prova_file_pagina "$W/q.html" "$W/q-tv.html" $E & pag grafica prova_grafica "$W/v.html" "$W/v-tv.html" $E & wait
+  pag guarda_pagina prova_guarda_pagina "$W/q.html" "$W/q-tv.html" $E & pag scambio_pagina prova_scambio_pagina "$W/q.html" "$W/q-tv.html" $E & wait
+  for t in conti fermi crash tv scarica_pagina file_pagina grafica guarda_pagina scambio_pagina; do esito $t; done ;;
 *) echo "usage: ./test.sh module|pages"; exit 2 ;;
 esac
 exit $MALE
