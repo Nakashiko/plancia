@@ -83,7 +83,7 @@ with sync_playwright() as p:
     def parte_computer():
         global x,g
         x,g=apri(M(),K+IT,viewport={'width':1366,'height':768})
-        ok('la scheda c\'è, fra File e Versioni',Q("()=>$$('.indice button').map(b=>b.textContent)")==['Stato','Spazio','File','Scarica','Versioni','Diagnosi'] and Q("()=>$('.indice [aria-current]').textContent")=='Scarica' and Q("()=>$('#sh').textContent")=='Scarica' and coda()==[],Q("()=>$('.indice').textContent"))
+        ok('la scheda c\'è, fra File e Versioni',Q("()=>$$('.indice button').map(b=>b.textContent)")==['Home','Spazio','File','Scarica','Versioni','Diagnosi'] and Q("()=>$('.indice [aria-current]').textContent")=='Scarica' and Q("()=>$('#sh').textContent")=='Scarica' and coda()==[],Q("()=>$('.indice').textContent"))
         c=righe(); ok('catalogo: prima gli aggiornamenti, con la mia versione e la loro',c==[['Alfa','1.0 → 1.1','Da aggiornare'],['Gamma','3','Da installare'],['Rotto','1','Da installare'],['Beta','2.0','Già installati']],c); scatta('1vuota')
         apriV('c-alfa'); a=Q("()=>$('#scarica .det p').textContent"); u=[]
         for k in('alfa','gamma','rotto','beta'): apriV('c-'+k); u+=Q("()=>$$('#scarica .det a').map(a=>a.href)")

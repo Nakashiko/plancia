@@ -32,7 +32,7 @@ with sync_playwright() as p:
     # la prima apertura può essere lenta: si aspetta che i dati siano arrivati, poi si guarda se la voce è scelta
     g.wait_for_function('()=>D!=VUOTA',timeout=20000); time.sleep(1.2); Q=lambda s,*a:g.evaluate(s,*a)
     # vis: la voce accesa si vede davvero, dentro lo schermo e dentro il riquadro che scorre
-    S=lambda:Q("""()=>{const e=$('.scelto'),b=e&&e.getBoundingClientRect(),r=e&&(e.closest('.voci,.det,.fpiano,.flato')||H).getBoundingClientRect();return{v:location.hash.slice(1),s:e&&(e.id||e.getAttribute('aria-label')||e.textContent).trim().slice(0,40),i:e?.dataset.i,vis:!!b&&b.top>=Math.max(0,r.top)-4&&b.bottom<=Math.min(innerHeight,r.bottom)+4,t:$('#ti')?.textContent||'',x:$('#tx')?.textContent||'',over:Math.max(H.scrollWidth-innerWidth,H.scrollHeight-innerHeight)}}""")
+    S=lambda:Q("""()=>{const e=$('.scelto'),b=e&&e.getBoundingClientRect(),r=e&&(e.closest('.tregr>div,.fila,section:not(#stato) .voci,.det,.fpiano,.flato')||H).getBoundingClientRect();return{v:location.hash.slice(1),s:e&&(e.id||e.getAttribute('aria-label')||e.textContent).trim().slice(0,40),i:e?.dataset.i,vis:!!b&&b.top>=Math.max(0,r.top)-4&&b.bottom<=Math.min(innerHeight,r.bottom)+4,t:$('#ti')?.textContent||'',x:$('#tx')?.textContent||'',over:Math.max(H.scrollWidth-innerWidth,H.scrollHeight-innerHeight)}}""")
     def premi(k,a=.09): g.keyboard.press(k); time.sleep(a)
     def croce(): g.mouse.down(); g.mouse.up(); time.sleep(.2)
     def cerchio(a=.2): Q('()=>history.back()'); time.sleep(a)
@@ -40,7 +40,7 @@ with sync_playwright() as p:
         if foto: g.screenshot(path=str(foto/f'tv-{n}.png'))
     s=S(); ok('si apre con una voce già scelta e i tasti scritti in basso',s['s'] and s['vis'] and s['t']=='Close' and g.is_visible('#ft') and g.is_visible('.lr >> nth=0'),s); scatta('1stato')
     r=Q("()=>{const n=$$('.indice>*').map(e=>e.getBoundingClientRect()),q=document.createRange();q.selectNodeContents($('.logo'));const l=q.getBoundingClientRect(),f=$('.stella').getBoundingClientRect(),a=$('#ft').getBoundingClientRect(),b=$('#pf').getBoundingClientRect();return[l.right<n[0].left,n.every((x,i)=>!i||n[i-1].right<=x.left+1),n[n.length-1].right<f.left,a.right<=b.left,b.right<=innerWidth]}"); ok('nome, schede, bandiere e barra in basso non si toccano',all(r),r)
-    f=Q("()=>[...document.fonts].filter(f=>f.status=='loaded').map(f=>f.family+f.weight)"); ok('un carattere solo, in due pesi fissi',sorted(f)==['Mona400','Mona600'],f)
+    f=Q("()=>[...document.fonts].filter(f=>f.status=='loaded').map(f=>f.family+f.weight)"); ok('un carattere solo, in tre pesi fissi',sorted(f)==['Mona300','Mona400','Mona600'],f)
     for n,v in enumerate(('spazio','file','scarica','versioni','diagnosi')):
         premi('F6',.25); s=S(); ok(f'R1 apre {v}: niente esce dallo schermo, e il cerchio torna indietro',s['v']==v and s['over']<=0 and s['t']=='Back' and (v=='scarica' or s['s'] and s['vis']),s); scatta(f'{n+2}{v}')
         if v=='spazio':

@@ -10,7 +10,7 @@ If Plancia is useful to you, a star helps other PS5 owners find it. Plancia is f
 
 ## What it does
 
-- **Status**: the games and apps you opened last, with their own artwork, what is running and what needs attention. On the TV, a QR code opens Plancia on your phone.
+- **Home**: the games and apps you opened last, with their own artwork filling the screen, what is running and what needs attention. On the TV, a QR code opens Plancia on your phone.
 - **Space**: every game and app with its real size, including add-ons and the space the PS5 sets aside for it. See what has been idle for months, select several titles to know how much they would free, and remove them one at a time, each after confirming.
 - **Files**: a file manager for internal storage and drives, with copy, move, rename and delete. Search by name through every subfolder, sort by type, and look at pictures and text files without downloading them. From a phone or computer you can also send and receive files; interrupted transfers resume.
 - **Download**: one list with the apps of the [ProsperoStore](https://prosperostore.net) community catalogue and the payloads offered by Payload Manager. You can also paste the link of a GitHub project or a file. Downloads queue up, resume after a power cut and are checked against the author's SHA-256 when there is one.
@@ -22,6 +22,10 @@ If Plancia is useful to you, a star helps other PS5 owners find it. Plancia is f
 | ![How the space is used](docs/space.png) | ![The errors of the last 30 days](docs/diagnosis.png) |
 
 ![The app catalogue](docs/download.png)
+
+On a phone, the sections are at the bottom, like in an app. The bell opens Versions and Diagnosis; the gear has the language, the light theme, the star and donations.
+
+![Home, Space and Diagnosis on a phone](docs/phone.png)
 
 The pictures use invented games. The apps in the catalogue are real.
 
@@ -57,7 +61,7 @@ To install apps from the catalogue, and to remove games, [ShadowMountPlus](https
 
 What you ask for in Download: the catalogue, its icons, GitHub, and the files you choose.
 
-One thing happens by itself: when you open Plancia, once a day at most, it asks GitHub whether a new version of Plancia is out. You can turn this off in Status, under Console.
+One thing happens by itself: when you open Plancia, once a day at most, it asks GitHub whether a new version of Plancia is out. You can turn this off in Home, under Console.
 
 Sites see your IP address, as with any browser; Plancia's own requests are identified as `Plancia/<version>`. There is no telemetry: nothing about you, your console or your games is sent.
 

@@ -27,6 +27,7 @@ def apri(b,testo,lingua='it',**k):
     g.route('**/*',r); g.set_default_timeout(6000); g.goto('http://127.0.0.1:9190/'); g.wait_for_function('()=>D!=VUOTA'); g.wait_for_timeout(500); return x,g
 FILA="()=>[...$$('#stato .cop')].map(b=>b.ariaLabel)"; GRANDE="()=>{const i=$('#arte .quad img');return i?i.getAttribute('src'):''}"; QUI="()=>document.activeElement.dataset.i||document.activeElement.className"
 def pixel(g):
+    g.add_style_tag(content='.quad:after{display:none!important}.piena img{opacity:1!important}#stato .fila,.cima,.indice{opacity:0!important}')
     r=g.evaluate("()=>{const r=$('#arte .quad').getBoundingClientRect();return[r.x+12,r.y+12]}"); im=Image.open(io.BytesIO(g.screenshot())).convert('RGB'); s=im.width/g.evaluate('()=>innerWidth'); return im.getpixel((int(r[0]*s),int(r[1]*s)))
 vicino=lambda a,b:all(abs(x-y)<12 for x,y in zip(a,b))
 def scatta(g,n):

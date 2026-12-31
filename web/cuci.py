@@ -12,7 +12,7 @@ def tv(s):
     for m in ferme.finditer(css): parti+=[ing(css[i:m.start()]),m[0]]; i=m.end()
     css=''.join(parti)+ing(css[i:])
     css=re.sub(r'@font-face\{[^}]*\}\n?','',css)
-    facce=''.join(f'@font-face{{font-family:Mona;src:url(data:font/woff2;base64,{f64(f"mona-{p}.woff2")}) format("woff2");font-weight:{p}}}\n' for p in(400,600))
+    facce=''.join(f'@font-face{{font-family:Mona;src:url(data:font/woff2;base64,{f64(f"mona-{p}.woff2")}) format("woff2");font-weight:{p}}}\n' for p in(300,400,600))
     a,k=re.subn(r'<html lang="it">',f'<html lang="it" class="tv pad" data-tv="{S}">',a); assert k==1
     return a+'\n'+facce+css+b
 def cuci(s):

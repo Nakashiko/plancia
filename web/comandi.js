@@ -3,6 +3,8 @@ let larga=0;function misura(){dipingi();if(!$('#spazio').hidden&&larga!=innerWid
 function vai(v,ap,anc,fuoco){$$('main>section').forEach(s=>s.hidden=s.id!=v);$$('.aperto').forEach(e=>e.classList.remove('aperto'));$$('[data-v]').forEach(b=>b.dataset.v==v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));history.replaceState(TV?history.state:null,'','#'+v);
 if(v=='file')leggiF();if(v=='scarica'){CTE=NGE='';for(const k in SCH)if(SCH[k].errore)delete SCH[k];scarica();leggiS()}if(v=='scarica'&&ap?.startsWith('q-'))for(const q of['#scf','#scg','#scq'])$(q).value='';if(ap){const f={versioni:'#fil',spazio:'#fermi'}[v];if(f)$(f).value='';SC[v]=ap;if(stretto())$('#'+v).classList.add('aperto')}if(v!='file'){disegna(v);if(v=='spazio')nastro()}misura();if(fuoco)v=='file'?casaF():casaV(v);piedeV()}
 $$('[data-v]').forEach(b=>b.onclick=()=>vai(b.dataset.v));
+/* telefono: la campanella porta a Versioni e Diagnosi, l'ingranaggio apre lingua, tema e il resto */
+const apriI=s=>{$('.fine').classList.toggle('aperte',s);$('#ingr').setAttribute('aria-expanded',s)};$('#avvisi').onclick=()=>vai(AV.length||AP.length||!CA.some(c=>c.e[0]=='no')?'versioni':'diagnosi');$('#ingr').onclick=()=>apriI(!$('.fine').matches('.aperte'));document.addEventListener('click',e=>{if(!e.target.closest('.fine'))apriI(false)});
 /* controller: DualSense con la mappa standard dei browser (0 croce, 1 cerchio, 4 L1, 5 R1, 12-15 direzioni) */
 let muta=null;const viste=['stato','spazio','file','scarica','versioni','diagnosi'];
 const vivi=q=>$$(q).filter(e=>!e.disabled&&e.tabIndex>=0&&e.getClientRects().length),COSE='button,a[href],input,select';
